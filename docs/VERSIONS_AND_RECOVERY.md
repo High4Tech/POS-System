@@ -36,3 +36,9 @@ Local cleanup is permitted only after the remote archive digest matches its loca
 Run `pwsh -File ./engineering/Test-DesktopVersionRecovery.ps1` with PowerShell 7.2+ to check archive deduplication, exact restore, rejection of an invalid verification receipt, and preservation of the live app, database and newest recovery ZIP. It uses and removes its own temporary test directory. The process guard requires normal host CIM access; restricted sandboxes may block that check.
 
 For future updates, commit/tag the source before publishing and use the existing desktop update script. Do not create new full `App-before-*` runtime folders. Keep one verified local application/data recovery pair; preserve older code as Git versions and archive any binary-only history before pruning redundant app copies. Business-data backup retention is separate from application-version cleanup.
+
+## Verified beta.8 delivery
+
+The main desktop installation is ORMA beta.8 at the existing `D:/SupermarketPos/App`; the desktop shortcut is ORMA. Its latest paired recovery files are `Backups/Before-update-20261128-171318828.zip` and `Backups/Previous-application-20261128-171318828.zip`. The data archive passed a real restore, and all 428 previous-application files matched their verified beta.7 payload.
+
+The separate shareable installer is `D:/Retail POS/Wijgandu-Retail-1.2.0-beta.8-Setup.exe`, also available in the [Retail beta.8 release](https://github.com/High4Tech/pos_backup/releases/tag/retail-v1.2.0-beta.8). Its installer, signed metadata and full update package have matching GitHub/local SHA256 values. The previous beta.7 installer remains preserved in its own release; obsolete local Retail build folders were removed. See the [deployment evidence](../engineering/ORMA-Retail-20261128.md#deployment-completed).
