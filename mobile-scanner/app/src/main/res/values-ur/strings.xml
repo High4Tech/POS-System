@@ -92,7 +92,7 @@
     <string name="bad_code_retry">بارکوڈ چیک کرکے دوبارہ کوشش کریں۔</string>
     <string name="delivery_unconfirmed">اسکین پہنچنے کی تصدیق نہیں ہوئی</string>
     <string name="check_cart">دوبارہ اسکین کرنے سے پہلے کارٹ چیک کریں۔</string>
-    <string name="unpair_note">دوسرا فون جوڑنے کے لیے پی او ایس پر بھی اس فون کا جوڑا ہٹائیں۔</string>
+    <string name="unpair_note">اس فون کا جوڑا پی او ایس اور اس ایپ سے ہٹائیں؟ مکمل ہونے تک رابطہ برقرار رکھیں۔ صرف منقطع کرنے سے جوڑا محفوظ رہتا ہے۔</string>
     <string name="camera_preview">کیمرے کی لائیو تصویر</string>
     <string name="sound_title">آواز اور ردعمل</string>
     <string name="sound_enabled">آواز فعال کریں</string>

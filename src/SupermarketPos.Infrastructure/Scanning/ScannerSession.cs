@@ -11,12 +11,14 @@ public sealed record ScannerReply(string State, Guid Epoch, string Register, str
     Guid? EventId = null, bool Received = false, decimal? RemainingStock = null);
 public sealed record ScannerPairing(string Code, DateTimeOffset ExpiresAt);
 public sealed record ScannerAuthorization(string Token, string? RefreshToken, DateTimeOffset ExpiresAt, ScannerReply Scanner);
-public sealed record ScannerTrust(string DeviceName, byte[] RefreshHash, byte[] AccessHash, DateTimeOffset ExpiresAt);
+public sealed record ScannerTrust(string DeviceName, byte[] RefreshHash, byte[] AccessHash, DateTimeOffset ExpiresAt,
+    Guid DeviceId = default);
+public sealed record ScannerDevice(Guid DeviceId, string Name, bool Connected);
 
 public interface IScannerTrustStore
 {
-    ScannerTrust? Load();
-    void Save(ScannerTrust? trusted);
+    IReadOnlyList<ScannerTrust> LoadAll();
+    void SaveAll(IReadOnlyList<ScannerTrust> trusted);
 }
 
 public interface IScannerIdentityStore
@@ -34,15 +36,19 @@ public sealed class ScannerSession
     private readonly IScannerTrustStore? _store;
     private readonly TimeSpan _duration;
     private readonly SemaphoreSlim _delivery = new(1);
-    private readonly Dictionary<Guid, ScanOutcome> _handled = new();
-    private readonly Queue<Guid> _order = new();
+    private readonly Dictionary<(Guid Device, Guid Event), ScanOutcome> _handled = new();
+    private readonly Queue<(Guid Device, Guid Event)> _order = new();
+    private readonly List<DeviceSession> _devices = new();
     private ScannerPairing? _pairing;
-    private ScannerTrust? _trust;
-    private DateTimeOffset _lastSeen;
-    private Guid _epoch = Guid.NewGuid();
     private ScanMode _mode;
     private string _register = "POS";
-    private bool _wasConnected;
+
+    private sealed class DeviceSession(ScannerTrust trust)
+    {
+        public ScannerTrust Trust = trust;
+        public DateTimeOffset LastSeen;
+        public Guid Epoch = Guid.NewGuid();
+    }
 
     public ScannerSession(TimeProvider? clock = null, IScannerTrustStore? store = null, TimeSpan? duration = null)
     {
@@ -50,7 +56,9 @@ public sealed class ScannerSession
         _store = store;
         _duration = duration ?? DefaultDuration;
         if (_duration <= TimeSpan.Zero) throw new ArgumentOutOfRangeException(nameof(duration));
-        _trust = store?.Load();
+        foreach (var trust in store?.LoadAll() ?? Array.Empty<ScannerTrust>())
+            _devices.Add(new(trust.DeviceId == Guid.Empty ? trust with { DeviceId = Guid.NewGuid() } : trust));
+        if (_devices.Count > 0) Persist(_devices.Select(device => device.Trust).ToArray());
     }
 
     public (bool Paired, bool Connected, ScanMode Mode) Status
@@ -58,14 +66,23 @@ public sealed class ScannerSession
         get
         {
             lock (_sync)
-                return (_trust is not null, _trust is not null && _lastSeen > _clock.GetUtcNow() - HeartbeatTimeout &&
-                    _trust.ExpiresAt > _clock.GetUtcNow(), _mode);
+                return (_devices.Count > 0, _devices.Any(IsConnected), _mode);
         }
     }
 
     public string? DeviceName
     {
-        get { lock (_sync) return _trust?.DeviceName; }
+        get { lock (_sync) return _devices.Count == 0 ? null : string.Join(", ", _devices.Select(device => device.Trust.DeviceName)); }
+    }
+
+    public IReadOnlyList<ScannerDevice> Devices
+    {
+        get { lock (_sync) return _devices.Select(device => new ScannerDevice(device.Trust.DeviceId, device.Trust.DeviceName, IsConnected(device))).ToArray(); }
+    }
+
+    public bool HasPendingPairing
+    {
+        get { lock (_sync) return _pairing is { } pairing && pairing.ExpiresAt > _clock.GetUtcNow(); }
     }
 
     public void SetWorkflow(ScanMode mode, string register)
@@ -75,7 +92,7 @@ public sealed class ScannerSession
             _register = register;
             if (_mode == mode) return;
             _mode = mode;
-            _epoch = Guid.NewGuid();
+            foreach (var device in _devices) device.Epoch = Guid.NewGuid();
         }
     }
 
@@ -83,7 +100,6 @@ public sealed class ScannerSession
     {
         lock (_sync)
         {
-            if (_trust is not null) throw new InvalidOperationException("A phone is already paired.");
             return _pairing = new ScannerPairing(NewSecret(24), _clock.GetUtcNow().AddMinutes(5));
         }
     }
@@ -99,20 +115,23 @@ public sealed class ScannerSession
     {
         lock (_sync)
         {
-            if (_trust is not null || _pairing is null || _clock.GetUtcNow() >= _pairing.ExpiresAt ||
+            if (_pairing is null || _clock.GetUtcNow() >= _pairing.ExpiresAt ||
                 !ExactSecret(_pairing.Code, code)) return null;
 
             var name = new string((deviceName ?? "").Where(ch => !char.IsControl(ch)).Take(60).ToArray()).Trim();
             var refresh = NewSecret(32);
-            return Authorize(name.Length == 0 ? "Android" : name, Hash(refresh), refresh);
+            var device = new DeviceSession(new(name.Length == 0 ? "Android" : name, Hash(refresh), Array.Empty<byte>(), default, Guid.NewGuid()));
+            var result = Authorize(device, refresh);
+            _pairing = null;
+            return result;
         }
     }
 
     public ScannerAuthorization? Renew(string? refreshCredential)
     {
         lock (_sync)
-            return _trust is { } trusted && Matches(trusted.RefreshHash, refreshCredential)
-                ? Authorize(trusted.DeviceName, trusted.RefreshHash, null)
+            return _devices.FirstOrDefault(device => Matches(device.Trust.RefreshHash, refreshCredential)) is { } device
+                ? Authorize(device, null)
                 : null;
     }
 
@@ -120,12 +139,32 @@ public sealed class ScannerSession
     {
         lock (_sync)
         {
-            _store?.Save(null);
-            _trust = null;
+            Persist(Array.Empty<ScannerTrust>());
+            _devices.Clear();
             _pairing = null;
-            ResetConnection();
             _handled.Clear();
             _order.Clear();
+        }
+    }
+
+    public bool Unpair(Guid deviceId)
+    {
+        lock (_sync)
+        {
+            var device = _devices.FirstOrDefault(item => item.Trust.DeviceId == deviceId);
+            if (device is null) return false;
+            Persist(_devices.Where(item => item != device).Select(item => item.Trust).ToArray());
+            _devices.Remove(device);
+            return true;
+        }
+    }
+
+    public void UnpairCredential(string? credential)
+    {
+        lock (_sync)
+        {
+            var device = _devices.FirstOrDefault(item => Matches(item.Trust.RefreshHash, credential) || Matches(item.Trust.AccessHash, credential));
+            if (device is not null) Unpair(device.Trust.DeviceId);
         }
     }
 
@@ -134,7 +173,11 @@ public sealed class ScannerSession
         lock (_sync)
         {
             _pairing = null;
-            ResetConnection();
+            foreach (var device in _devices)
+            {
+                device.LastSeen = default;
+                device.Epoch = Guid.NewGuid();
+            }
         }
     }
 
@@ -142,28 +185,31 @@ public sealed class ScannerSession
     {
         lock (_sync)
         {
-            if (!Authorized(credential)) return null;
-            MarkSeen();
-            return Reply();
+            var device = Authorized(credential);
+            if (device is null) return null;
+            MarkSeen(device);
+            return Reply(device);
         }
     }
 
     public bool CanApply(Guid epoch)
     {
         lock (_sync)
-            return IsAccepting(_mode) && _trust is { } trusted && trusted.ExpiresAt > _clock.GetUtcNow() && _epoch == epoch;
+            return IsAccepting(_mode) && _devices.Any(device => device.Trust.ExpiresAt > _clock.GetUtcNow() && device.Epoch == epoch);
     }
 
     public async Task<ScannerReply?> ReceiveAsync(string? credential, ScanRequest request,
         Func<ScanRequest, CancellationToken, Task<ScanOutcome>> dispatch, CancellationToken ct = default)
     {
+        DeviceSession device;
         lock (_sync)
         {
-            if (!Authorized(credential)) return null;
-            MarkSeen();
-            if (_handled.TryGetValue(request.EventId, out var prior)) return Reply(prior);
-            if (!IsAccepting(_mode) || _epoch != request.Epoch) return Reply(new ScanOutcome("paused"));
-            if (!_delivery.Wait(0)) return Reply(new ScanOutcome("busy"));
+            if (Authorized(credential) is not { } authorized) return null;
+            device = authorized;
+            MarkSeen(device);
+            if (_handled.TryGetValue((device.Trust.DeviceId, request.EventId), out var prior)) return Reply(device, prior);
+            if (!IsAccepting(_mode) || device.Epoch != request.Epoch) return Reply(device, new ScanOutcome("paused"));
+            if (!_delivery.Wait(0)) return Reply(device, new ScanOutcome("busy"));
         }
 
         try
@@ -171,11 +217,13 @@ public sealed class ScannerSession
             var outcome = await dispatch(request, ct);
             lock (_sync)
             {
-                if (!Authorized(credential)) return null;
-                _handled[request.EventId] = outcome;
-                _order.Enqueue(request.EventId);
+                // A token can renew while this already accepted scan is being applied.
+                if (!_devices.Contains(device)) return null;
+                var key = (device.Trust.DeviceId, request.EventId);
+                _handled[key] = outcome;
+                _order.Enqueue(key);
                 if (_order.Count > 512) _handled.Remove(_order.Dequeue());
-                return Reply(outcome);
+                return Reply(device, outcome);
             }
         }
         finally
@@ -184,41 +232,35 @@ public sealed class ScannerSession
         }
     }
 
-    private ScannerAuthorization Authorize(string name, byte[] refreshHash, string? refresh)
+    private ScannerAuthorization Authorize(DeviceSession device, string? refresh)
     {
         var access = NewSecret(32);
         var expires = _clock.GetUtcNow() + _duration;
-        var trust = new ScannerTrust(name, refreshHash, Hash(access), expires);
-        _store?.Save(trust);
-        _trust = trust;
-        _pairing = null;
-        _epoch = Guid.NewGuid();
-        _lastSeen = _clock.GetUtcNow();
-        _wasConnected = true;
-        return new ScannerAuthorization(access, refresh, expires, Reply());
+        var trust = device.Trust with { AccessHash = Hash(access), ExpiresAt = expires };
+        Persist(_devices.Where(item => item != device).Select(item => item.Trust).Append(trust).ToArray());
+        device.Trust = trust;
+        if (!_devices.Contains(device)) _devices.Add(device);
+        MarkSeen(device);
+        return new ScannerAuthorization(access, refresh, expires, Reply(device));
     }
 
-    private void MarkSeen()
+    private void MarkSeen(DeviceSession device)
     {
         var now = _clock.GetUtcNow();
-        if (!_wasConnected || now - _lastSeen >= HeartbeatTimeout) _epoch = Guid.NewGuid();
-        _lastSeen = now;
-        _wasConnected = true;
+        if (device.LastSeen == default || now - device.LastSeen >= HeartbeatTimeout) device.Epoch = Guid.NewGuid();
+        device.LastSeen = now;
     }
 
-    private void ResetConnection()
-    {
-        _lastSeen = default;
-        _wasConnected = false;
-        _epoch = Guid.NewGuid();
-    }
+    private bool IsConnected(DeviceSession device) => device.LastSeen > _clock.GetUtcNow() - HeartbeatTimeout && device.Trust.ExpiresAt > _clock.GetUtcNow();
 
-    private bool Authorized(string? credential) =>
-        _trust is { } trusted && trusted.ExpiresAt > _clock.GetUtcNow() && Matches(trusted.AccessHash, credential);
+    private DeviceSession? Authorized(string? credential) =>
+        _devices.FirstOrDefault(device => device.Trust.ExpiresAt > _clock.GetUtcNow() && Matches(device.Trust.AccessHash, credential));
+
+    private void Persist(IReadOnlyList<ScannerTrust> trusted) => _store?.SaveAll(trusted);
 
     private static bool IsAccepting(ScanMode mode) => mode is ScanMode.Scanning or ScanMode.ProductCapture or ScanMode.Purchasing;
 
-    private ScannerReply Reply(ScanOutcome? outcome = null) =>
+    private ScannerReply Reply(DeviceSession device, ScanOutcome? outcome = null) =>
         new(_mode switch
         {
             ScanMode.Scanning => "scanning",
@@ -230,7 +272,7 @@ public sealed class ScannerSession
             ScanMode.Checkout => "checkout",
             ScanMode.Away => "away",
             _ => "idle"
-        }, _epoch, _register, outcome?.Outcome, outcome?.Product, RemainingStock: outcome?.RemainingStock);
+        }, device.Epoch, _register, outcome?.Outcome, outcome?.Product, RemainingStock: outcome?.RemainingStock);
 
     private static string NewSecret(int count) => Convert.ToHexString(RandomNumberGenerator.GetBytes(count));
 

@@ -49,7 +49,7 @@ public sealed class MobileScannerHost(ScannerSession session, IScannerIdentitySt
                 server.AddServerHeader = false;
                 server.Limits.MaxRequestBodySize = 4096;
                 server.Limits.MaxRequestHeadersTotalSize = 8192;
-                server.Limits.MaxConcurrentConnections = 12;
+                server.Limits.MaxConcurrentConnections = 32;
                 server.Limits.RequestHeadersTimeout = TimeSpan.FromSeconds(5);
                 server.Limits.KeepAliveTimeout = TimeSpan.FromSeconds(25);
                 server.Listen(endpoint.Address, port, listener =>
@@ -78,6 +78,12 @@ public sealed class MobileScannerHost(ScannerSession session, IScannerIdentitySt
             });
             app.MapPost("/renew", (HttpContext context) =>
                 session.Renew(Authorization(context)) is { } renewed ? Results.Json(renewed) : Results.Unauthorized());
+            app.MapPost("/unpair", (HttpContext context) =>
+            {
+                // Idempotent: a lost response must not leave the phone stuck with a revoked pairing.
+                session.UnpairCredential(Authorization(context));
+                return Results.Json(new { unpaired = true });
+            });
             app.MapGet("/ping", (HttpContext context) =>
                 session.Ping(Authorization(context)) is { } state ? Results.Json(state) : Results.Unauthorized());
             var stopping = app.Lifetime.ApplicationStopping;

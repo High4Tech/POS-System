@@ -1,11 +1,11 @@
 # POS Scannar
 
-**POS Scannar** is the Android companion for the Windows POS. Install the signed test APK on Android 7.0 or newer. The Android package ID lets it update older test builds signed with the same certificate. After upgrading from 1.2, use **Settings → Forget pairing** on the phone if it still has the old pairing, then pair with the updated desktop.
+**POS Scannar** is the Android companion for the Windows POS. Install the signed test APK on Android 7.0 or newer. The Android package ID lets it update older test builds signed with the same certificate. Version 1.9 adds mutual unpairing and preserves pairing through temporary connection failures. Update both the phone and the Windows POS.
 
 ## Pair and reconnect
 
 1. Set up the local transport using the table below. Select the same method in Windows and Android.
-2. On Windows, open **Phone scanner** in the POS sidebar. Select the local adapter and click **Pair a phone**.
+2. On Windows, open **Phone scanner**. Select the local adapter and click **Add phone**. Repeat with a new QR code for each additional phone; already paired phones stay paired.
 3. Open POS Scannar and point its camera at the QR code. To pair manually, enter the displayed IP, port, fingerprint, and one-time code, or paste the pairing link.
 4. Once paired, leave the phone app open for scanning. Windows remembers the adapter and phone. Reopen either app to reconnect when the same local endpoint is available.
 
@@ -17,7 +17,11 @@
 
 Bluetooth PAN and USB require compatible Android and Windows hardware and drivers. Android may turn off tethering on disconnect. Re-enable tethering or rejoin the PAN if required by the device. Physical Bluetooth and USB delivery requires device verification. [Windows Bluetooth PAN](https://support.microsoft.com/en-gb/windows/hardware/bluetooth/connect-to-a-bluetooth-network-in-windows) · [Android tethering](https://support.google.com/android/answer/9059108)
 
-The desktop protects its identity and trust data with Windows user-scoped DPAPI, and the phone protects credentials with Android Keystore. Access sessions are valid for 24 hours by default. The phone uses its separate trust credential to renew over pinned HTTPS when needed. The POS supports one trusted phone at a time. **Disconnect** keeps trust, and **Forget phone** revokes it. Pair again after revocation, moving the POS to a different Windows account, or moving to a new local address that the phone has never seen. Local endpoint discovery is currently based on the saved address and adapter. [Windows data protection](https://learn.microsoft.com/en-us/dotnet/standard/security/how-to-use-data-protection)
+The desktop protects its identity and trust data with Windows user-scoped DPAPI, and the phone protects credentials with Android Keystore. Access sessions are valid for 24 hours by default. The phone uses its separate trust credential to renew over pinned HTTPS when needed. Several phones can pair and scan on the selected local network; each has independent credentials and connection state. A busy register returns **Busy** rather than queuing a scan for later. [Windows data protection](https://learn.microsoft.com/en-us/dotnet/standard/security/how-to-use-data-protection)
+
+**Disconnect** temporarily pauses connections and keeps pairing. **Connect** resumes them. Desktop Disconnect applies to the shared receiver; phone Disconnect applies only to that phone. **Unpair** removes the selected phone. Unpair on Windows also clears the phone's pairing on its next contact; an offline phone learns this after it reconnects. Unpair on Android notifies Windows before clearing its saved credentials, so keep the connection available until it completes. There is no separate Forget action. Existing protected Windows pairings migrate automatically.
+
+Temporary network failures, a POS restart, and expired access tokens do not require unpairing. Neither app automatically replays a scan whose delivery was uncertain: check the cart before rescanning. Pair again after explicit revocation, moving the POS to a different Windows account, or moving to a new local address that the phone has never seen. Local endpoint discovery still uses the saved address and selected adapter; reserve the PC's address in the router for stable Wi-Fi reconnection.
 
 Windows Firewall exceptions should be scoped to the installed POS on a trusted Private network, the displayed TCP port, and the local subnet. The default port is 8765. If it is occupied at first pairing, POS Scannar tries 8766–8769 and remembers the selected port. If an exception is needed, use this from an elevated PowerShell window with the displayed port:
 
@@ -50,7 +54,7 @@ dotnet publish src/SupermarketPos.Wpf -c Release -r win-x64 --self-contained tru
 gradle :app:assembleDebug :app:testDebugUnitTest :app:lintDebug
 ```
 
-Run the Gradle command in the sibling Android checkout. The test APK is debug-signed. Camera, audio output, and Bluetooth/USB transports require testing on a compatible physical phone.
+Run the Gradle command in `mobile-scanner` within this checkout. The test APK is debug-signed. Camera, audio output, and Bluetooth/USB transports require testing on a compatible physical phone.
 
 ## Modified areas
 

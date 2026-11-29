@@ -55,6 +55,7 @@ public sealed partial class ScannerController : ObservableObject
     [ObservableProperty] private LanEndpoint? _network;
     [ObservableProperty] private string _status = "";
     [ObservableProperty] private string? _deviceName;
+    [ObservableProperty] private IReadOnlyList<ScannerDeviceRow> _devices = Array.Empty<ScannerDeviceRow>();
     [ObservableProperty] private string? _error;
     [ObservableProperty] private string? _manualDetails;
     [ObservableProperty] private bool _isPaired;
@@ -231,14 +232,12 @@ public sealed partial class ScannerController : ObservableObject
     }
 
     [RelayCommand]
-    private async Task ForgetPhoneAsync()
+    private void UnpairDevice(ScannerDeviceRow? device)
     {
-        if (_starting) return;
+        if (_starting || device is null) return;
         try
         {
-            _session.Forget();
-            ClearQr();
-            await _host.DisposeAsync();
+            _session.Unpair(device.Id);
             PublishStatus();
         }
         catch (Exception error) { ReportListenerError(error); }
@@ -254,7 +253,7 @@ public sealed partial class ScannerController : ObservableObject
 
     private async Task ConfigureAsync(bool pair)
     {
-        if (_starting || _stopping || pair && IsPaired) return;
+        if (_starting || _stopping) return;
         var method = Method;
         var available = LanEndpoint.Available(method);
         var selected = Network is { } preferred
@@ -271,7 +270,7 @@ public sealed partial class ScannerController : ObservableObject
         {
             _storage.SaveConnection(_options);
             if (!await EnsureListenerAsync(selected, pair) || _stopping) return;
-            if (!pair || _session.Status.Paired) return;
+            if (!pair) return;
             var pairing = _session.CreatePairing();
             _link = _host.PairingLink(pairing, method);
             _qrExpiresAt = pairing.ExpiresAt;
@@ -291,7 +290,7 @@ public sealed partial class ScannerController : ObservableObject
     {
         if (_stopping || _starting) return;
         PublishStatus();
-        if (!_options.Enabled || !_session.Status.Paired) return;
+        if (!_options.Enabled || !_session.Status.Paired && !_session.HasPendingPairing && _host.Address is null) return;
         var adapters = LanEndpoint.Available(_options.Method);
         var endpoint = adapters.FirstOrDefault(adapter => adapter.Name == _options.Adapter);
         if (endpoint is null)
@@ -380,7 +379,10 @@ public sealed partial class ScannerController : ObservableObject
         IsPaired = status.Paired;
         IsConnected = status.Connected;
         DeviceName = _session.DeviceName;
-        if (IsPaired || _link is not null && _qrExpiresAt <= DateTimeOffset.UtcNow) ClearQr();
+        var devices = _session.Devices.Select(device => new ScannerDeviceRow(device.DeviceId, device.Name,
+            Text[device.Connected ? "Scanner_Connected" : "Scanner_Disconnected"])).ToArray();
+        if (!Devices.SequenceEqual(devices)) Devices = devices;
+        if (_link is not null && (!_session.HasPendingPairing || _qrExpiresAt <= DateTimeOffset.UtcNow)) ClearQr();
         Status = Text[status.Connected ? "Scanner_Connected"
             : !IsPaired ? "Scanner_Disconnected"
             : _options.Enabled ? "Scanner_Reconnecting" : "Scanner_ManualDisconnected"];
@@ -421,3 +423,5 @@ public sealed partial class ScannerController : ObservableObject
         return image;
     }
 }
+
+public sealed record ScannerDeviceRow(Guid Id, string Name, string Status);

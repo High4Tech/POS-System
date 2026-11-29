@@ -83,6 +83,10 @@ internal class Prefs(context: Context) {
         get() = if (store.getString("language", "en") == "ur") "ur" else "en"
         set(value) { store.edit().putString("language", value).apply() }
 
+    var continuousScan: Boolean
+        get() = store.getBoolean("continuous_scan", false)
+        set(value) { store.edit().putBoolean("continuous_scan", value).apply() }
+
     var sound: Boolean
         get() = store.getBoolean("sound", true)
         set(value) { store.edit().putBoolean("sound", value).apply() }

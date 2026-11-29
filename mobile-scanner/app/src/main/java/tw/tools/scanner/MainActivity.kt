@@ -86,8 +86,8 @@ class MainActivity : AppCompatActivity() {
     private var toneVolume = -1
     private var connected = false
     private var lastWarning = -1000L
-    private var continuous = true
-    private var armed = true
+    private var continuous = false
+    private var armed = false
     private var torchOn = false
     private var notice: Snackbar? = null
     private var lastNotice = ""
@@ -134,6 +134,8 @@ class MainActivity : AppCompatActivity() {
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         volumeControlStream = AudioManager.STREAM_MUSIC
         uploader = Uploader(this)
+        continuous = prefs.continuousScan
+        armed = continuous
         wireUi()
         cameraExecutor.execute { decoder }
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED)
@@ -197,12 +199,15 @@ class MainActivity : AppCompatActivity() {
         }
         b.modeBtn.setOnClickListener {
             continuous = !continuous
+            prefs.continuousScan = continuous
             armed = continuous
             scanGate.reset()
             b.modeBtn.setText(if (continuous) R.string.continuous else R.string.single)
             b.modeBtn.isSelected = !continuous
             updateScanHint()
         }
+        b.modeBtn.setText(if (continuous) R.string.continuous else R.string.single)
+        b.modeBtn.isSelected = !continuous
         b.torchBtn.setOnClickListener {
             val activeCamera = camera ?: return@setOnClickListener
             if (!activeCamera.cameraInfo.hasFlashUnit()) {
@@ -292,10 +297,23 @@ class MainActivity : AppCompatActivity() {
             MaterialAlertDialogBuilder(this).setTitle(R.string.forget).setMessage(R.string.unpair_note)
                 .setNegativeButton(R.string.cancel, null)
                 .setPositiveButton(R.string.forget) { _, _ ->
-                    prefs.forget(prefs.method)
-                    prefs.enabled = true
+                    val credentials = prefs.connection ?: return@setPositiveButton
+                    val method = prefs.method
+                    pairing = true
                     clearConnectionState()
-                    showPairPrompt()
+                    refreshSettings()
+                    uploader.unpair(credentials) { result ->
+                        pairing = false
+                        if (prefs.connection == credentials) {
+                            result.onSuccess {
+                                prefs.forget(method)
+                                prefs.enabled = true
+                                clearConnectionState()
+                                showPairPrompt()
+                            }.onFailure { connectionFailed(it) }
+                        }
+                        refreshSettings()
+                    }
                 }.show().styleActions(stopping = true)
         }
         popup.setOnDismissListener { settingsView = null }
@@ -505,7 +523,7 @@ class MainActivity : AppCompatActivity() {
         val hadConnection = connected
         register = null
         connectionChanged(false)
-        if ((error as? ReceiverError)?.status == 401) {
+        if (error is PairingRevoked) {
             prefs.forget(prefs.method)
             clearConnectionState()
             setStatus(false, getString(R.string.pair_pc_again))

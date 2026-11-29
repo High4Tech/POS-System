@@ -15,9 +15,9 @@ The shared projects stay intact. The standalone build flag selects the simple Re
 
 ## Download
 
-The [1.2.0-beta.8 testing release](https://github.com/High4Tech/pos_backup/releases/tag/retail-v1.2.0-beta.8) includes the shareable Windows installer and signed update package. Windows may warn about the unsigned testing installer.
+The [1.2.0-beta.9 testing release](https://github.com/High4Tech/pos_backup/releases/tag/retail-v1.2.0-beta.9) includes the shareable Windows installer and signed update package. It fixes first-render caption controls and supports independently paired scanner phones. Windows may warn about the unsigned testing installer.
 
-Installer SHA256: `A407015EF9B87CE0792873ADED4FA832D1A6A5D3B1FB03048AECC1134FAC1B0C`. The signed full package SHA256 is `5E9FBDA37398A9FFDB8BC147EF95E51B688A8904B73DFD726EA32230C8EA7BDC`.
+Installer SHA256: `305EB25B45C5E28AC7D9EA93B066998B62064E406DC5B01184FCC7120BC6F8FB`. The signed full package SHA256 is `08B34BC9C7010FD2B3167C458AF1E44CDB6DD6A3C93AAD16964C3CF4F8B63958`.
 
 ## Build the installer
 
@@ -25,12 +25,12 @@ On Windows x64 with .NET 8 SDK, the existing dependencies and Velopack CLI:
 
 ```powershell
 dotnet test tests/SupermarketPos.Tests/SupermarketPos.Tests.csproj
-./engineering/Build-TestRetail.ps1 -Version '1.2.0-beta.8' -Vpk '<path to vpk.exe>' -StandaloneRetail
+./engineering/Build-TestRetail.ps1 -Version '1.2.0-beta.9' -Vpk '<path to vpk.exe>' -StandaloneRetail
 ```
 
 Use `-StandaloneRetail`; running the shared WPF project without that edition selection opens the full development application.
 
-The script creates an installer under `D:/Retail POS/Releases/1.2.0-beta.7/packages`. The main executable is `Wijgandu.exe`, and the default data folder is `%LOCALAPPDATA%\WijganduRetail\Data`, separate from `D:\SupermarketPos`. Do not include an existing store database or `Protected` files in a shared installer.
+The script creates an installer under `D:/Retail POS/Releases/1.2.0-beta.9/packages`. The main executable is `Wijgandu.exe`, and the default data folder is `%LOCALAPPDATA%\WijganduRetail\Data`, separate from `D:\SupermarketPos`. Do not include an existing store database or `Protected` files in a shared installer.
 
 The verified local installer is unsigned. Digital services are manual records; actual activation/transfers require the authorized provider. Catalog prices are reference snapshots, not a live provider feed.
 

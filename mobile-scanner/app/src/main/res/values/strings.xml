@@ -31,7 +31,7 @@
     <string name="connection_status">Connection status</string>
     <string name="connect">Connect</string>
     <string name="disconnect">Disconnect</string>
-    <string name="forget">Forget pairing</string>
+    <string name="forget">Unpair</string>
     <string name="done">Done</string>
     <string name="cancel">Cancel</string>
     <string name="os_bluetooth">Bluetooth devices</string>
@@ -92,7 +92,7 @@
     <string name="bad_code_retry">Check the barcode and try again.</string>
     <string name="delivery_unconfirmed">Delivery unconfirmed</string>
     <string name="check_cart">Check the cart before scanning again.</string>
-    <string name="unpair_note">To pair another phone, unpair this phone from the POS as well.</string>
+    <string name="unpair_note">Remove this phone from the POS and this app? Keep the connection available until it completes. Disconnect keeps the pairing for later.</string>
     <string name="camera_preview">Live camera preview</string>
     <string name="sound_title">Sounds &amp; feedback</string>
     <string name="sound_enabled">Enable sound feedback</string>

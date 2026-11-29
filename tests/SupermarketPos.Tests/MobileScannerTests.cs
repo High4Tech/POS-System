@@ -235,6 +235,89 @@ public sealed class MobileScannerTests
         Assert.Null(resumed.Renew(pair.RefreshToken));
     }
 
+    [Fact]
+    public async Task PhonesHaveIndependentEpochsRenewalsAndPersistedUnpairing()
+    {
+        var clock = new AdjustableClock();
+        var storage = new MemoryScannerStorage();
+        var session = new ScannerSession(clock, storage);
+        session.SetWorkflow(ScanMode.Scanning, "Shop");
+        var first = session.PairTrusted(session.CreatePairing().Code, "First")!;
+        var secondCode = session.CreatePairing().Code;
+        var second = session.PairTrusted(secondCode, "Second")!;
+        Assert.Null(session.PairTrusted(secondCode, "Replay"));
+        Assert.Equal(first.Scanner.Epoch, session.Ping(first.Token)!.Epoch);
+        var eventId = Guid.NewGuid();
+        var firstScan = new ScanRequest(eventId, "123", first.Scanner.Epoch, "manual");
+        Assert.Equal("first", (await session.ReceiveAsync(first.Token, firstScan, (_, _) => Task.FromResult(new ScanOutcome("first"))))!.Outcome);
+        // The same event identifier from another phone is a separate scan.
+        Assert.Equal("second", (await session.ReceiveAsync(second.Token, firstScan with { Epoch = second.Scanner.Epoch },
+            (_, _) => Task.FromResult(new ScanOutcome("second"))))!.Outcome);
+        clock.Advance(TimeSpan.FromSeconds(6));
+        session.Ping(first.Token);
+        clock.Advance(TimeSpan.FromSeconds(3));
+        var renewed = session.Renew(second.RefreshToken)!;
+        Assert.NotEqual(second.Scanner.Epoch, renewed.Scanner.Epoch);
+        Assert.Equal(first.Scanner.Epoch, session.Ping(first.Token)!.Epoch);
+        Assert.Equal("first", (await session.ReceiveAsync(first.Token, firstScan, Unexpected))!.Outcome);
+        Assert.Equal(2, new ScannerSession(clock, storage).Devices.Count);
+        Assert.True(session.Unpair(session.Devices.Single(device => device.Name == "Second").DeviceId));
+        Assert.Null(session.Ping(renewed.Token));
+        Assert.Null(session.Renew(second.RefreshToken));
+        Assert.False(session.CanApply(renewed.Scanner.Epoch));
+        Assert.True(session.CanApply(first.Scanner.Epoch));
+        Assert.NotNull(session.Ping(first.Token));
+        var restored = new ScannerSession(clock, storage);
+        Assert.Single(restored.Devices);
+        Assert.Equal("First", restored.Devices[0].Name);
+        Assert.NotNull(restored.Renew(first.RefreshToken));
+    }
+
+    [Fact]
+    public async Task TokenRenewalDuringAnAcceptedScanStillAcknowledgesWithoutApplyingTwice()
+    {
+        var session = new ScannerSession();
+        session.SetWorkflow(ScanMode.Scanning, "Shop");
+        var pair = session.PairTrusted(session.CreatePairing().Code, "Phone")!;
+        var scan = new ScanRequest(Guid.NewGuid(), "123", pair.Scanner.Epoch, "manual");
+        var finish = new TaskCompletionSource<ScanOutcome>();
+        var inFlight = session.ReceiveAsync(pair.Token, scan, (_, _) => finish.Task);
+        var renewed = session.Renew(pair.RefreshToken)!;
+        finish.SetResult(new ScanOutcome("added"));
+        Assert.Equal("added", (await inFlight)!.Outcome);
+        Assert.Equal("added", (await session.ReceiveAsync(renewed.Token, scan, Unexpected))!.Outcome);
+        Assert.Null(session.Ping(pair.Token));
+    }
+
+    [Fact]
+    public async Task PhoneUnpairIsAuthenticatedScopedAndIdempotentWhileTheListenerStaysAvailable()
+    {
+        var session = new ScannerSession();
+        session.SetWorkflow(ScanMode.Scanning, "Shop");
+        await using var host = new MobileScannerHost(session);
+        await host.StartAsync(new LanEndpoint("Test", IPAddress.Loopback, IPAddress.Parse("255.0.0.0")),
+            (_, _) => Task.FromResult(new ScanOutcome("added")), port: 0);
+        var code = session.CreatePairing();
+        var pin = host.PairingLink(code).Split("pin=")[1].Split('&')[0];
+        var first = session.PairTrusted(code.Code, "First")!;
+        var second = session.PairTrusted(session.CreatePairing().Code, "Second")!;
+        using var client = CreateClient(host.Address!, pin);
+        (await client.PostAsJsonAsync("/unpair", new { })).EnsureSuccessStatusCode();
+        Assert.Equal(2, session.Devices.Count);
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", first.RefreshToken);
+        (await client.PostAsJsonAsync("/unpair", new { })).EnsureSuccessStatusCode();
+        (await client.PostAsJsonAsync("/unpair", new { })).EnsureSuccessStatusCode();
+        Assert.Single(session.Devices);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await client.PostAsJsonAsync("/renew", new { })).StatusCode);
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", second.Token);
+        Assert.Equal("added", (await SendAsync(client, new(Guid.NewGuid(), "123", second.Scanner.Epoch, "manual"))).Outcome);
+        session.Unpair(session.Devices[0].DeviceId);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/ping")).StatusCode);
+        var third = session.PairTrusted(session.CreatePairing().Code, "Third")!;
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", third.Token);
+        Assert.NotNull(await client.GetFromJsonAsync<ScannerReply>("/ping"));
+    }
+
     private static Task<ScanOutcome> Unexpected(ScanRequest request, CancellationToken ct) =>
         throw new InvalidOperationException("A rejected scan unexpectedly reached the register.");
 
@@ -263,10 +346,10 @@ public sealed class MobileScannerTests
 
     private sealed class MemoryScannerStorage : IScannerTrustStore, IScannerIdentityStore
     {
-        private ScannerTrust? _trusted;
+        private IReadOnlyList<ScannerTrust> _trusted = Array.Empty<ScannerTrust>();
         private byte[]? _certificate;
-        public ScannerTrust? Load() => _trusted;
-        public void Save(ScannerTrust? trusted) => _trusted = trusted;
+        public IReadOnlyList<ScannerTrust> LoadAll() => _trusted;
+        public void SaveAll(IReadOnlyList<ScannerTrust> trusted) => _trusted = trusted.ToArray();
         public byte[]? LoadCertificate() => _certificate?.ToArray();
         public void SaveCertificate(byte[] pfx) => _certificate = pfx.ToArray();
     }

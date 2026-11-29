@@ -52,7 +52,6 @@ internal data class RegisterState(
     )
 }
 
-internal class ReceiverError(val status: Int) : IOException()
 internal class RouteUnavailable : IOException()
 
 internal class Uploader(context: Context) {
@@ -121,11 +120,19 @@ internal class Uploader(context: Context) {
             try {
                 credentials to RegisterState(pingOnceMoreOnDisconnect(credentials))
             } catch (error: ReceiverError) {
-                val refresh = credentials.refreshToken
-                if (error.status != 401 || refresh == null) throw error
-                val renewed = request(credentials.address, "/renew", refresh, JSONObject())
+                if (error.status != 401) throw error
+                val renewed = renewPairing(credentials.refreshToken) { refresh ->
+                    request(credentials.address, "/renew", refresh, JSONObject())
+                }
                 credentials.copy(token = bearer(renewed)) to RegisterState(renewed.getJSONObject("scanner"))
             }
+        }
+    }
+
+    fun unpair(credentials: ScannerCredentials, complete: (Result<Unit>) -> Unit) {
+        run(connectionWorker, complete) {
+            request(credentials.address, "/unpair", credentials.refreshToken ?: credentials.token, JSONObject())
+            Unit
         }
     }
 

@@ -11,6 +11,22 @@
             <TextBlock Text="{Binding DeviceName}" FontSize="{DynamicResource TextSize19}" FontWeight="SemiBold" TextWrapping="Wrap"
                        Visibility="{Binding DeviceName, Converter={StaticResource StrToVis}}" />
             <TextBlock Text="{Binding Status}" Style="{StaticResource Muted}" Margin="0,2,0,12" TextWrapping="Wrap" />
+            <ScrollViewer MaxHeight="180" VerticalScrollBarVisibility="Auto" Margin="0,0,0,10">
+                <ItemsControl ItemsSource="{Binding Devices}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <DockPanel Margin="0,3">
+                                <Button DockPanel.Dock="Right" Content="{loc:T Scanner_Forget}" Style="{StaticResource DangerButton}"
+                                        Command="{Binding DataContext.UnpairDeviceCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}" />
+                                <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
+                                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                    <TextBlock Text="{Binding Status}" Style="{StaticResource Muted}" />
+                                </StackPanel>
+                            </DockPanel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
             <TextBlock Text="{loc:T Scanner_Method}" Style="{StaticResource FormLabel}" Margin="0,0,0,4" />
             <ComboBox SelectedValue="{Binding Method}" SelectedValuePath="Tag" Margin="0,0,0,8">
                 <ComboBoxItem Tag="{x:Static scan:ScanTransport.Wifi}" Content="{loc:T Scanner_Wifi}" />
@@ -23,12 +39,11 @@
             <TextBlock Text="{Binding Error}" Foreground="{StaticResource DangerBrush}" TextWrapping="Wrap" />
             <WrapPanel Margin="0,6,0,0">
                 <Button Content="{loc:T Scanner_PairTitle}" Command="{Binding PairPhoneCommand}" Style="{StaticResource PrimaryButton}"
-                        Visibility="{Binding IsUnpaired, Converter={StaticResource BoolToVis}}" Margin="0,0,6,5" />
+                        Margin="0,0,6,5" />
                 <Button Content="{loc:T Scanner_ReconnectAction}" Command="{Binding ReconnectCommand}" Style="{StaticResource GhostButton}" Margin="0,0,6,5" />
                 <Button Content="{loc:T Scanner_DisconnectAction}" Command="{Binding DisconnectCommand}" Style="{StaticResource StopButton}" Margin="0,0,6,5" />
-                <Button Content="{loc:T Scanner_Forget}" Command="{Binding ForgetPhoneCommand}" Style="{StaticResource DangerButton}"
-                        Visibility="{Binding IsPaired, Converter={StaticResource BoolToVis}}" Margin="0,0,6,5" />
             </WrapPanel>
+            <TextBlock Text="{loc:T Scanner_ConnectionHelp}" Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,4,0,0" />
             <StackPanel Margin="0,8,0,0">
                 <StackPanel.Style>
                     <Style TargetType="StackPanel">

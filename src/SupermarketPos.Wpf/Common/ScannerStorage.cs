@@ -19,8 +19,19 @@ public sealed class ScannerStorage : IScannerTrustStore, IScannerIdentityStore
         _folder = Directory.CreateDirectory(Path.Combine(Path.GetDirectoryName(pos.DatabasePath)!, "Scanner")).FullName;
     }
 
-    public ScannerTrust? Load() => Read<ScannerTrust>("trust");
-    public void Save(ScannerTrust? trusted) => Write("trust", trusted);
+    public IReadOnlyList<ScannerTrust> LoadAll()
+    {
+        lock (_gate)
+            return Read<ScannerTrust[]>("trusts") ?? (Read<ScannerTrust>("trust") is { } legacy ? new[] { legacy } : Array.Empty<ScannerTrust>());
+    }
+    public void SaveAll(IReadOnlyList<ScannerTrust> trusted)
+    {
+        lock (_gate)
+        {
+            Write("trusts", trusted.ToArray());
+            File.Delete(PathFor("trust"));
+        }
+    }
     public ScannerConnectionOptions LoadConnection() => Read<ScannerConnectionOptions>("connection") ?? new();
     public void SaveConnection(ScannerConnectionOptions options) => Write("connection", options);
     public ScannerSoundOptions LoadSound() => Read<ScannerSoundOptions>("sound") ?? new();

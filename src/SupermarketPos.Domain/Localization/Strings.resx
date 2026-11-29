@@ -276,7 +276,8 @@
   <data name="Scanner_ProductSaveError" xml:space="preserve"><value>The product could not be saved. Check the details and try again.</value></data>
   <data name="Scanner_Forget" xml:space="preserve"><value>Unpair phone</value></data>
   <data name="Scanner_PairQr" xml:space="preserve"><value>Phone pairing QR code</value></data>
-  <data name="Scanner_PairTitle" xml:space="preserve"><value>Pair a phone</value></data>
+  <data name="Scanner_PairTitle" xml:space="preserve"><value>Add phone</value></data>
+  <data name="Scanner_ConnectionHelp" xml:space="preserve"><value>Connect/Disconnect pauses all phone connections without removing pairings. Unpair removes only the selected phone; it clears its pairing when it next contacts this PC.</value></data>
   <data name="Scanner_Network" xml:space="preserve"><value>Local network</value></data>
   <data name="Scanner_NewQr" xml:space="preserve"><value>Generate QR code</value></data>
   <data name="Scanner_NotFoundTitle" xml:space="preserve"><value>Barcode not found</value></data>
@@ -319,7 +320,7 @@
   <data name="Scanner_StatusDisconnected"><value>Scanner: Offline</value></data>
   <data name="Scanner_Connected" xml:space="preserve"><value>Phone connected.</value></data>
   <data name="Scanner_ManualDisconnected" xml:space="preserve"><value>Disconnected. Select Reconnect to enable this connection.</value></data>
-  <data name="Scanner_ReconnectAction" xml:space="preserve"><value>Reconnect</value></data>
+  <data name="Scanner_ReconnectAction" xml:space="preserve"><value>Connect</value></data>
   <data name="Scanner_DisconnectAction" xml:space="preserve"><value>Disconnect</value></data>
   <data name="Scanner_Capture" xml:space="preserve"><value>Scan barcode</value></data>
   <data name="Scanner_WaitingBarcode" xml:space="preserve"><value>Waiting for barcode…</value></data>

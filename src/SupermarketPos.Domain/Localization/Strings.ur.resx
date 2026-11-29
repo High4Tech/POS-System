@@ -276,7 +276,8 @@
   <data name="Scanner_ProductSaveError" xml:space="preserve"><value>پروڈکٹ محفوظ نہیں ہو سکی۔ تفصیلات چیک کرکے دوبارہ کوشش کریں۔</value></data>
   <data name="Scanner_Forget" xml:space="preserve"><value>فون کا رابطہ ختم کریں</value></data>
   <data name="Scanner_PairQr" xml:space="preserve"><value>فون جوڑنے کا کیو آر کوڈ</value></data>
-  <data name="Scanner_PairTitle" xml:space="preserve"><value>فون جوڑیں</value></data>
+  <data name="Scanner_PairTitle" xml:space="preserve"><value>فون شامل کریں</value></data>
+  <data name="Scanner_ConnectionHelp" xml:space="preserve"><value>جوڑیں/منقطع کریں سے تمام فونوں کا رابطہ رکتا یا بحال ہوتا ہے، جوڑا محفوظ رہتا ہے۔ جوڑا ہٹائیں سے صرف منتخب فون ہٹتا ہے؛ اگلے رابطے پر فون بھی اپنا جوڑا مٹا دے گا۔</value></data>
   <data name="Scanner_Network" xml:space="preserve"><value>مقامی نیٹ ورک</value></data>
   <data name="Scanner_NewQr" xml:space="preserve"><value>کیو آر کوڈ بنائیں</value></data>
   <data name="Scanner_NotFoundTitle" xml:space="preserve"><value>بارکوڈ نہیں ملا</value></data>
