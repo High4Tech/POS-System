@@ -54,7 +54,7 @@ internal data class RegisterState(
 
 internal class RouteUnavailable : IOException()
 
-internal class Uploader(context: Context) {
+internal class Uploader(context: Context, private val prefs: Prefs) {
     private val networks = context.getSystemService(ConnectivityManager::class.java)
     private val main = Handler(Looper.getMainLooper())
     private val connectionWorker = Executors.newSingleThreadExecutor()
@@ -108,7 +108,9 @@ internal class Uploader(context: Context) {
     fun pair(link: PairingLink, complete: (Result<Pair<ScannerCredentials, RegisterState>>) -> Unit) {
         run(connectionWorker, complete) {
             val model = (Build.MANUFACTURER + " " + Build.MODEL).trim().take(60)
-            val response = request(link.address, "/pair", null, JSONObject().put("code", link.code).put("deviceName", model))
+            val previous = Method.values().mapNotNull(prefs::credentials).firstOrNull { it.address.pin == link.address.pin }
+            val response = request(link.address, "/pair", null, JSONObject().put("code", link.code).put("deviceName", model)
+                .put("clientId", prefs.clientId).put("existingCredential", previous?.refreshToken ?: previous?.token))
             val refresh = response.optString("refreshToken").takeIf { it.matches(HEX_TOKEN) }
             val credentials = ScannerCredentials(link.address, bearer(response), refresh)
             credentials to RegisterState(response.getJSONObject("scanner"))
@@ -186,6 +188,7 @@ internal class Uploader(context: Context) {
         val client = clientFor(address, route, registerIp, target)
         val request = Request.Builder().url("https://$target:${address.port}$path")
             .header("Accept", "application/json")
+            .header("X-Scanner-Client", prefs.clientId)
         token?.let { request.header("Authorization", "Bearer $it") }
         if (payload != null) request.post(payload.toString().toRequestBody("application/json".toMediaType()))
         try {

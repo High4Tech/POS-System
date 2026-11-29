@@ -13,7 +13,7 @@ namespace SupermarketPos.Wpf.Common;
 
 public sealed class SoftwareUpdates(LicenseClient license, PosStorage storage)
 {
-    public const int Schema = 15;
+    public const int Schema = 16;
     public Version CurrentVersion => typeof(App).Assembly.GetName().Version ?? new(1,0,0);
     public string DisplayVersion=>RetailTestEdition.Standalone?RetailUpdatePolicy.CurrentVersion:CurrentVersion.ToString(3);
     public string Channel=>RetailTestEdition.Standalone?RetailUpdatePolicy.Channel:license.Options.Channel;

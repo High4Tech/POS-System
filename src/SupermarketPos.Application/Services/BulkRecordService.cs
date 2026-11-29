@@ -175,7 +175,7 @@ public sealed class BulkRecordService(IProductRepository products, ICategoryRepo
     }
 
     private string ValidateBarcode(string input) =>
-        Required(barcodes.Normalize(input), 64, "barcode");
+        Required(barcodes.Normalize(input), Product.MaxBarcodeLength, "barcode");
 
     private static string Required(string? input, int limit, string label)
     {

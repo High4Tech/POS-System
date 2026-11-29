@@ -301,7 +301,7 @@ public sealed partial class ProductsViewModel : ObservableObject
             (fieldCurrent is not null ? !fieldCurrent()||!IsEditorOpen : epoch is null ? !IsEditorOpen || IsScannerEntry : !CanCapturePhone))
             return new ScanOutcome("paused");
         var code = _barcodes.Normalize(raw);
-        if (code.Length is 0 or > 64)
+        if (code.Length is 0 or > Product.MaxBarcodeLength)
         {
             ProductError = LocalizationManager.Instance["Scanner_ProductFields"];
             if (epoch is null) _sound.PlayWarning();
@@ -406,7 +406,7 @@ public sealed partial class ProductsViewModel : ObservableObject
             var code = _barcodes.Normalize(Editor.BarcodeForSave);
             var unit = Editor.SellingMethod=="weight"?Unit.Kilogram:Editor.SellingMethod=="volume"?Unit.Litre:Unit.Piece;
             if(code.Length==0)code="INTERNAL-"+Guid.NewGuid().ToString("N");
-            if (code.Length is 0 or > 64 || string.IsNullOrWhiteSpace(Editor.Name) || Editor.CategoryId == 0&&!IsPharmacy)
+            if (code.Length is 0 or > Product.MaxBarcodeLength || string.IsNullOrWhiteSpace(Editor.Name) || Editor.CategoryId == 0&&!IsPharmacy)
                 throw new DomainException(text["Scanner_ProductFields"]);
             var vatRate = (ParseOptional(Editor.VatPercent) ?? (IsPharmacy ? 0m : (decimal?)null)) / 100m;
             if (vatRate is null or < 0 or > 1)

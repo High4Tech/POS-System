@@ -12,8 +12,9 @@ public sealed record ScannerReply(string State, Guid Epoch, string Register, str
 public sealed record ScannerPairing(string Code, DateTimeOffset ExpiresAt);
 public sealed record ScannerAuthorization(string Token, string? RefreshToken, DateTimeOffset ExpiresAt, ScannerReply Scanner);
 public sealed record ScannerTrust(string DeviceName, byte[] RefreshHash, byte[] AccessHash, DateTimeOffset ExpiresAt,
-    Guid DeviceId = default);
+    Guid DeviceId = default, Guid ClientId = default);
 public sealed record ScannerDevice(Guid DeviceId, string Name, bool Connected);
+public sealed class ScannerAlreadyPairedException : Exception { }
 
 public interface IScannerTrustStore
 {
@@ -42,6 +43,8 @@ public sealed class ScannerSession
     private ScannerPairing? _pairing;
     private ScanMode _mode;
     private string _register = "POS";
+    private long _duplicatePairings;
+    public long DuplicatePairings { get { lock (_sync) return _duplicatePairings; } }
 
     private sealed class DeviceSession(ScannerTrust trust)
     {
@@ -111,28 +114,51 @@ public sealed class ScannerSession
         return result is null ? null : (result.Token, result.Scanner);
     }
 
-    public ScannerAuthorization? PairTrusted(string? code, string? deviceName)
+    public ScannerAuthorization? PairTrusted(string? code, string? deviceName, Guid clientId = default, string? existingCredential = null)
     {
         lock (_sync)
         {
             if (_pairing is null || _clock.GetUtcNow() >= _pairing.ExpiresAt ||
                 !ExactSecret(_pairing.Code, code)) return null;
 
+            var existing = _devices.FirstOrDefault(device =>
+                clientId != Guid.Empty && device.Trust.ClientId == clientId ||
+                Matches(device.Trust.RefreshHash, existingCredential) || Matches(device.Trust.AccessHash, existingCredential));
+            if (existing is not null)
+            {
+                BindClient(existing, clientId);
+                _duplicatePairings++;
+                throw new ScannerAlreadyPairedException();
+            }
+
             var name = new string((deviceName ?? "").Where(ch => !char.IsControl(ch)).Take(60).ToArray()).Trim();
             var refresh = NewSecret(32);
-            var device = new DeviceSession(new(name.Length == 0 ? "Android" : name, Hash(refresh), Array.Empty<byte>(), default, Guid.NewGuid()));
+            var device = new DeviceSession(new(name.Length == 0 ? "Android" : name, Hash(refresh), Array.Empty<byte>(), default, Guid.NewGuid(), clientId));
             var result = Authorize(device, refresh);
             _pairing = null;
             return result;
         }
     }
 
-    public ScannerAuthorization? Renew(string? refreshCredential)
+    public ScannerAuthorization? Renew(string? refreshCredential, Guid clientId = default)
     {
         lock (_sync)
-            return _devices.FirstOrDefault(device => Matches(device.Trust.RefreshHash, refreshCredential)) is { } device
-                ? Authorize(device, null)
-                : null;
+        {
+            var device = _devices.FirstOrDefault(device => Matches(device.Trust.RefreshHash, refreshCredential));
+            if (device is null) return null;
+            BindClient(device, clientId);
+            return Authorize(device, null);
+        }
+    }
+
+    private void BindClient(DeviceSession device, Guid clientId)
+    {
+        if (clientId == Guid.Empty || device.Trust.ClientId == clientId) return;
+        if (_devices.Any(other => other != device && other.Trust.ClientId == clientId))
+            throw new ScannerAlreadyPairedException();
+        var trust = device.Trust with { ClientId = clientId };
+        Persist(_devices.Select(other => other == device ? trust : other.Trust).ToArray());
+        device.Trust = trust;
     }
 
     public void Forget()

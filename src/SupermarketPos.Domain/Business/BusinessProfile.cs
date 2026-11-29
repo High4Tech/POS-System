@@ -165,6 +165,8 @@ public sealed class BusinessConfiguration
     public int Revision { get; set; }
     public string? RecoveryHash { get; set; }
     public string? RecoveryUsername { get; set; }
+    public string? RecoveryQuestion { get; set; }
+    public string? RecoveryAnswerHash { get; set; }
     public int RecoveryFailures { get; set; }
     public DateTime? RecoveryLockedUntil { get; set; }
 }

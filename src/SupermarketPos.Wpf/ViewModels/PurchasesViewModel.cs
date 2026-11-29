@@ -406,7 +406,7 @@ public sealed partial class PurchasesViewModel(
     private async Task AddNewProductAsync()
     {
         var query = ProductSearch.Trim();
-        var barcode = query.Length is >= 4 and <= 64 && query.Any(char.IsAsciiDigit) &&
+        var barcode = query.Length is >= 4 and <= Product.MaxBarcodeLength && query.Any(char.IsAsciiDigit) &&
                       !query.Any(char.IsWhiteSpace) ? query : null;
         await OpenNewProductAsync(barcode, barcode is null && query.Length > 0 ? query : null);
     }

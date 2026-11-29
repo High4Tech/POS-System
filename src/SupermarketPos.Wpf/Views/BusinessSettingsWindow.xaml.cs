@@ -29,7 +29,7 @@ public partial class BusinessSettingsWindow : Window
     public BusinessSettingsWindow(IServiceProvider provider, IBusinessSetup setup, IAuthService auth, LicenseClient license,
         SoftwareUpdates updates, PosStorage storage, Diagnostics diagnostics, ProtectedLocalStore protectedStore, ViewModels.MainViewModel shell)
     {
-        InitializeComponent();if(RetailTestEdition.Standalone){Title="Wijgandu";} _provider=provider;_setup=setup;_auth=auth;_license=license;_updates=updates;_storage=storage;_diagnostics=diagnostics;_protected=protectedStore;_shell=shell;
+        InitializeComponent();if(RetailTestEdition.Standalone){Title=AppBrand.Name;} _provider=provider;_setup=setup;_auth=auth;_license=license;_updates=updates;_storage=storage;_diagnostics=diagnostics;_protected=protectedStore;_shell=shell;
         SourceInitialized+=(_,_)=>{var growth=Math.Max(0,(double)FindResource("TextSize14")/14-1);Width=Math.Min(SystemParameters.WorkArea.Width,1220+400*growth);Height=Math.Min(SystemParameters.WorkArea.Height,900+280*growth);};
         Loaded+=async(_,_)=>await Run(LoadAsync);
         Closing+=(_,e)=>{if(_busy)e.Cancel=true;else _shell.RefreshLicense();};
@@ -267,3 +267,4 @@ public partial class BusinessSettingsWindow : Window
     private sealed class ActivationInput{public string Key{get;set;}="";public string Label{get;set;}=Environment.MachineName;}
     private sealed class TaxPriceInput{public bool Apply{get;set;}public bool Exclusive{get;set;}public decimal Price{get;set;}}
 }
+

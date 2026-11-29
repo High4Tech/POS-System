@@ -6,6 +6,7 @@ import android.security.keystore.KeyProperties
 import android.util.Base64
 import org.json.JSONObject
 import java.net.URI
+import java.util.UUID
 import java.security.KeyStore
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
@@ -67,6 +68,11 @@ internal data class ScannerCredentials(val address: RegisterAddress, val token: 
 internal class Prefs(context: Context) {
     private val store = context.getSharedPreferences("scanner", Context.MODE_PRIVATE)
     private val cached = mutableMapOf<Method, ScannerCredentials?>()
+    val clientId: String by lazy {
+        store.getString("scanner-client-id", null) ?: UUID.randomUUID().toString().also {
+            check(store.edit().putString("scanner-client-id", it).commit())
+        }
+    }
 
     init {
         if (store.contains("registerToken")) {

@@ -59,7 +59,7 @@ try {
         "-p:BuildTimestampUtc=$builtAt" "-p:BuildSourceFingerprint=$fingerprint" @editionOptions
     if ($LASTEXITCODE -ne 0) { throw 'POS publish failed.' }
     $publishedIcon=Join-Path $out 'Assets/app.ico'
-    $iconSource=if($TestRetailEdition -or $RetailStandaloneEdition){'src/SupermarketPos.Wpf/Assets/retail.ico'}else{'src/SupermarketPos.Wpf/Assets/app.ico'}
+    $iconSource=if($TestRetailEdition){'src/SupermarketPos.Wpf/Assets/retail.ico'}else{'src/SupermarketPos.Wpf/Assets/app.ico'}
     if(-not (Test-Path -LiteralPath $publishedIcon)-or(Get-FileHash -LiteralPath $publishedIcon).Hash -ne (Get-FileHash -LiteralPath (Join-Path $repo $iconSource)).Hash){throw 'The startup icon must exist at its WPF content path.'}
 
     $assembly = Join-Path $out 'SupermarketPos.dll'

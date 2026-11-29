@@ -133,7 +133,7 @@ class MainActivity : AppCompatActivity() {
         setContentView(b.root)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         volumeControlStream = AudioManager.STREAM_MUSIC
-        uploader = Uploader(this)
+        uploader = Uploader(this, prefs)
         continuous = prefs.continuousScan
         armed = continuous
         wireUi()
@@ -468,6 +468,23 @@ class MainActivity : AppCompatActivity() {
                     b.code.setText(R.string.paired_prompt)
                 } else setStatus(false, getString(R.string.pair_saved_failed))
             }.onFailure { error ->
+                if (error is ReceiverError && error.status == 409) {
+                    pendingPairing = null
+                    val saved = Method.values().mapNotNull(prefs::credentials)
+                        .firstOrNull { it.address.pin == link.address.pin }
+                    if (saved != null && runCatching {
+                            prefs.remember(saved.copy(address = link.address))
+                            prefs.enabled = true
+                        }.isFailure) {
+                        setStatus(false, getString(R.string.pair_saved_failed))
+                        return@complete
+                    }
+                    play(Cue.WARNING)
+                    showNotice(getString(R.string.already_paired))
+                    setStatus(connected, getString(R.string.already_paired))
+                    checkServer()
+                    return@complete
+                }
                 val message = when {
                     error is ReceiverError && error.status == 401 -> getString(R.string.pair_code_error)
                     error is SSLException -> getString(R.string.register_identity_error)

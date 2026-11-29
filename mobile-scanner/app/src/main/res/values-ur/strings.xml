@@ -108,4 +108,5 @@
     <string name="purchase_added">خریداری کے مسودے میں شامل</string>
     <string name="medicine_pending">پی او ایس پر دوا کی تفصیل مکمل کریں</string>
     <string name="location_selected">ریک / شیلف منتخب ہو گیا</string>
+    <string name="already_paired">یہ فون پہلے سے منسلک ہے۔ محفوظ کنکشن سے دوبارہ جڑیں۔</string>
 </resources>

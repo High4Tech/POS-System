@@ -1309,4 +1309,17 @@
   <data name="Digital_PostedDate" xml:space="preserve"><value>ادائیگی درج ہونے کا وقت</value></data>
   <data name="Credit_None" xml:space="preserve"><value>گاہک کا کوئی کریڈٹ باقی نہیں ہے۔ کریڈٹ کے پچھلے استعمال نیچے درج ہیں۔</value></data>
   <data name="Device_ReturnLocationHelp" xml:space="preserve"><value>معائنے کے بعد یہ آلہ غیر مختص اسٹاک میں واپس آئے گا۔ ضرورت ہو تو مصنوعات اور اسٹاک میں اس کی جگہ مقرر کریں۔</value></data>
+  <data name="Scanner_AlreadyPaired" xml:space="preserve"><value>یہ فون پہلے سے منسلک ہے۔ محفوظ کنکشن سے دوبارہ جڑیں۔</value></data>
+  <data name="Recovery_Forgot" xml:space="preserve"><value>پاس ورڈ بھول گئے؟</value></data>
+  <data name="Recovery_Configure" xml:space="preserve"><value>بازیابی کا سوال مقرر کریں</value></data>
+  <data name="Recovery_Question" xml:space="preserve"><value>بازیابی کا سوال</value></data>
+  <data name="Recovery_Answer" xml:space="preserve"><value>خفیہ جواب</value></data>
+  <data name="Recovery_ConfirmAnswer" xml:space="preserve"><value>خفیہ جواب کی تصدیق</value></data>
+  <data name="Recovery_QuestionHelp" xml:space="preserve"><value>ذاتی سوال اور ایسا جواب منتخب کریں جس کا اندازہ مشکل ہو۔ جواب میں بڑے چھوٹے حروف اور شروع یا آخر کی خالی جگہ کا فرق نہیں۔ بازیابی کا کوڈ بھی محفوظ رکھیں۔</value></data>
+  <data name="Recovery_QuestionInvalid" xml:space="preserve"><value>سوال ۱۰ سے ۲۰۰ حروف میں درج کریں۔</value></data>
+  <data name="Recovery_AnswerInvalid" xml:space="preserve"><value>جواب کم از کم ۴ حروف میں درج کریں، زیادہ سے زیادہ ۷۲ UTF-8 بائٹس۔</value></data>
+  <data name="Recovery_AnswerMismatch" xml:space="preserve"><value>جوابات یکساں نہیں ہیں۔</value></data>
+  <data name="Recovery_ShowQuestion" xml:space="preserve"><value>میرا سوال دکھائیں</value></data>
+  <data name="Recovery_NotConfigured" xml:space="preserve"><value>اس صارف کے لیے سوال محفوظ نہیں۔ مالک کا بازیابی کوڈ استعمال کریں، یا سائن ان کرکے ترتیبات میں سوال مقرر کریں۔</value></data>
+  <data name="Recovery_QuestionSaved" xml:space="preserve"><value>بازیابی کا سوال محفوظ ہوگیا۔</value></data>
 </root>

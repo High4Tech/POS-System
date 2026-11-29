@@ -1309,4 +1309,17 @@
   <data name="Digital_PostedDate" xml:space="preserve"><value>Payment recorded</value></data>
   <data name="Credit_None" xml:space="preserve"><value>No remaining customer credit. Previous credit actions are shown below.</value></data>
   <data name="Device_ReturnLocationHelp" xml:space="preserve"><value>After inspection, this device returns to unassigned stock. Assign its storage location in Products &amp; Stock if needed.</value></data>
+  <data name="Scanner_AlreadyPaired" xml:space="preserve"><value>This phone is already paired. Reconnect using its saved connection.</value></data>
+  <data name="Recovery_Forgot" xml:space="preserve"><value>Forgot password?</value></data>
+  <data name="Recovery_Configure" xml:space="preserve"><value>Set recovery question</value></data>
+  <data name="Recovery_Question" xml:space="preserve"><value>Recovery question</value></data>
+  <data name="Recovery_Answer" xml:space="preserve"><value>Secret answer</value></data>
+  <data name="Recovery_ConfirmAnswer" xml:space="preserve"><value>Confirm secret answer</value></data>
+  <data name="Recovery_QuestionHelp" xml:space="preserve"><value>Choose a private question with a hard-to-guess answer. Answers ignore case and surrounding spaces. Keep your recovery code as a backup.</value></data>
+  <data name="Recovery_QuestionInvalid" xml:space="preserve"><value>Enter a question of 10–200 characters.</value></data>
+  <data name="Recovery_AnswerInvalid" xml:space="preserve"><value>Enter an answer of at least 4 characters (maximum 72 UTF-8 bytes).</value></data>
+  <data name="Recovery_AnswerMismatch" xml:space="preserve"><value>The answers do not match.</value></data>
+  <data name="Recovery_ShowQuestion" xml:space="preserve"><value>Show my question</value></data>
+  <data name="Recovery_NotConfigured" xml:space="preserve"><value>No saved question for this username. Use the owner recovery code, or sign in and set a question in Settings.</value></data>
+  <data name="Recovery_QuestionSaved" xml:space="preserve"><value>Recovery question saved.</value></data>
 </root>

@@ -109,6 +109,7 @@ public sealed class Product
         else throw new DomainException("Pharmacy_InvalidUnits");
     }
     public void LinkMedicine(int id){if(id<=0)throw new DomainException("Select a medicine reference.");MedicineReferenceId=id;}
+    public const int MaxBarcodeLength = 512;
     public string Barcode { get; private set; } = string.Empty;   // unique
     public string Name { get; private set; } = string.Empty;
     public decimal UnitPrice { get; private set; }                 // KDV-inclusive shelf price (TRY)
@@ -247,7 +248,7 @@ public sealed class Product
     {
         if (string.IsNullOrWhiteSpace(barcode))
         {barcode="INTERNAL-"+Guid.NewGuid().ToString("N");}
-        if(barcode.Trim().Length>64||barcode.Any(char.IsControl)||barcode.StartsWith("POSLOC:",StringComparison.OrdinalIgnoreCase))throw new DomainException("Pharmacy_InvalidBarcode");
+        if(barcode.Trim().Length>MaxBarcodeLength||barcode.Any(char.IsControl)||barcode.StartsWith("POSLOC:",StringComparison.OrdinalIgnoreCase))throw new DomainException("Pharmacy_InvalidBarcode");
         Barcode = barcode.Trim();
     }
 
@@ -286,7 +287,7 @@ public sealed class Product
         if(units<1||units>1000000||purchaseUnit is not ("box" or "carton" or "pack"))throw new DomainException("Measure_InvalidPackage");
         if(units>1&&(Unit!=Unit.Piece||TrackSerial))throw new DomainException("Measure_InvalidPackage");
         barcode=string.IsNullOrWhiteSpace(barcode)?null:barcode.Trim();
-        if(barcode?.Length>64||barcode==Barcode)throw new DomainException("Measure_InvalidPackage");
+        if(barcode?.Length>MaxBarcodeLength||barcode==Barcode)throw new DomainException("Measure_InvalidPackage");
         if(cost is{} c&&(c<0||c!=Money.Round2(c))||price is{} p&&(p<=0||p!=Money.Round2(p))||minimum<0)throw new DomainException("Measure_InvalidPackage");
         UnitsPerPackage=units;PurchaseUnit=purchaseUnit;PackageBarcode=barcode;PackagePurchaseCost=cost;PackageSellingPrice=price;MinimumStock=minimum;
         if(cost.HasValue&&units>1)PurchaseCost=cost.Value/units; // Exact per-piece cost; currency rounds at line totals.

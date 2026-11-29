@@ -73,11 +73,20 @@ public sealed class MobileScannerHost(ScannerSession session, IScannerIdentitySt
             {
                 var request = await ReadAsync<PairRequest>(context.Request);
                 if (request is null) return Results.BadRequest();
-                return session.PairTrusted(request.Code, request.DeviceName) is { } paired
-                    ? Results.Json(paired) : Results.Unauthorized();
+                try
+                {
+                    return session.PairTrusted(request.Code, request.DeviceName, request.ClientId, request.ExistingCredential) is { } paired
+                        ? Results.Json(paired) : Results.Unauthorized();
+                }
+                catch (ScannerAlreadyPairedException) { return Results.Conflict(new { error = "already_paired" }); }
             });
             app.MapPost("/renew", (HttpContext context) =>
-                session.Renew(Authorization(context)) is { } renewed ? Results.Json(renewed) : Results.Unauthorized());
+            {
+                var offered = context.Request.Headers["X-Scanner-Client"].ToString();
+                if (offered.Length > 0 && !Guid.TryParse(offered, out _)) return Results.BadRequest();
+                try { return session.Renew(Authorization(context), Guid.TryParse(offered, out var client) ? client : default) is { } renewed ? Results.Json(renewed) : Results.Unauthorized(); }
+                catch (ScannerAlreadyPairedException) { return Results.Conflict(new { error = "already_paired" }); }
+            });
             app.MapPost("/unpair", (HttpContext context) =>
             {
                 // Idempotent: a lost response must not leave the phone stuck with a revoked pairing.
@@ -205,5 +214,5 @@ public sealed class MobileScannerHost(ScannerSession session, IScannerIdentitySt
     private static X509Certificate2 ImportCertificate(byte[] pfx) =>
         new(pfx, (string?)null, X509KeyStorageFlags.UserKeySet);
 
-    private sealed record PairRequest(string? Code, string? DeviceName);
+    private sealed record PairRequest(string? Code, string? DeviceName, Guid ClientId = default, string? ExistingCredential = null);
 }

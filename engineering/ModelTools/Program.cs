@@ -30,7 +30,7 @@ if(args.Length==6&&args[0]=="sign-retail-release")
     if(!System.Text.RegularExpressions.Regex.IsMatch(version,@"^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$")||!package.Name.StartsWith("WijganduRetailApp-",StringComparison.Ordinal)||!package.Name.EndsWith("-full.nupkg",StringComparison.Ordinal)||package.Length is <=0 or >2_000_000_000)throw new Exception("Use the verified standalone Retail full package and its package version.");
     var notes=File.ReadAllText(args[5]);if(notes.Length>8000)throw new Exception("Release notes are too long.");
     string hash;using(var stream=package.OpenRead())hash=Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(stream));
-    var release=new ReleaseClaims(2,SignedDocuments.Product,"retail-standalone","testing",version,"1.2.0-beta.7",14,15,"bugfix",DateTimeOffset.UtcNow,package.Name,package.Length,hash,"",notes);
+    var release=new ReleaseClaims(2,SignedDocuments.Product,"retail-standalone","testing",version,"1.2.0-beta.7",14,16,"bugfix",DateTimeOffset.UtcNow,package.Name,package.Length,hash,"",notes);
     var payload=System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(release,SignedDocuments.Json);
     using var key=System.Security.Cryptography.ECDsa.Create();key.ImportFromPem(privateKey);
     var signature=key.SignData(payload,System.Security.Cryptography.HashAlgorithmName.SHA256,System.Security.Cryptography.DSASignatureFormat.IeeeP1363FixedFieldConcatenation);

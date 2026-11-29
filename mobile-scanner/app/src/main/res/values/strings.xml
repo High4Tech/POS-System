@@ -108,4 +108,5 @@
     <string name="purchase_added">Added to purchase draft</string>
     <string name="medicine_pending">Complete medicine details on the POS</string>
     <string name="location_selected">Rack / shelf selected</string>
+    <string name="already_paired">This phone is already paired. Reconnect using the saved connection.</string>
 </resources>

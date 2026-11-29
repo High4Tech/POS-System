@@ -59,8 +59,10 @@ public sealed class BusinessSetup(PosDbContext db, IUnitOfWork work, IAuthServic
         settings.Update(settings.StoreName, settings.StoreAddress, profile.Language, settings.LowStockThreshold, settings.VatRates);
         await db.SaveChangesAsync(ct);
     }
-    public async Task<string?> CompleteAsync(BusinessProfile profile, string? username, string? password, CancellationToken ct = default)
+    public async Task<string?> CompleteAsync(BusinessProfile profile, string? username, string? password, CancellationToken ct = default,
+        string? recoveryQuestion = null, string? recoveryAnswer = null)
     {
+        if (recoveryQuestion is not null || recoveryAnswer is not null) ValidateRecoveryQuestion(recoveryQuestion, recoveryAnswer);
         profile.EnforceBusinessFeatures();
         if(profile.StoreName is "Demo Account" or "Tech Store"&&!string.IsNullOrWhiteSpace(profile.LegalName))profile=profile with{StoreName=profile.LegalName};
         profile.Validate();
@@ -78,6 +80,11 @@ public sealed class BusinessSetup(PosDbContext db, IUnitOfWork work, IAuthServic
                 recovery = Convert.ToHexString(RandomNumberGenerator.GetBytes(24));
                 row.RecoveryHash = hasher.Hash(recovery);
                 row.RecoveryUsername = username.Trim();
+                if (recoveryQuestion is not null)
+                {
+                    row.RecoveryQuestion = recoveryQuestion.Trim();
+                    row.RecoveryAnswerHash = hasher.Hash(NormalizeAnswer(recoveryAnswer!));
+                }
             }
             var previous = Read(row);
             row.ProfileJson = JsonSerializer.Serialize(profile);
@@ -112,18 +119,16 @@ public sealed class BusinessSetup(PosDbContext db, IUnitOfWork work, IAuthServic
     {
         ValidatePassword(password);
         var row = await RowAsync(ct);
-        if (row.RecoveryLockedUntil > DateTime.UtcNow) throw new BusinessValidationException("Setup_RecoveryLocked");
+        CheckRecoveryLock(row);
         if (row.RecoveryHash is null || row.RecoveryUsername != username.Trim() || !hasher.Verify(recoveryCode.Trim().ToUpperInvariant(), row.RecoveryHash))
         {
-            row.RecoveryFailures++;
-            if (row.RecoveryFailures >= 5) row.RecoveryLockedUntil = DateTime.UtcNow.AddMinutes(15);
-            await db.SaveChangesAsync(ct);
-            throw new BusinessValidationException("Setup_RecoveryInvalid");
+            await RecoveryFailedAsync(row, ct);
         }
         var user = await db.Users.SingleAsync(u => u.Username == row.RecoveryUsername, ct);
         user.SetPasswordHash(hasher.Hash(password));
         row.RecoveryHash = null; // owner code is one use; an administrator can generate a replacement in setup
         row.RecoveryFailures = 0;
+        row.RecoveryLockedUntil = null;
         db.BusinessAudits.Add(new() { Actor = username.Trim(), Action = "owner.recovery.used" });
         await db.SaveChangesAsync(ct);
     }
@@ -134,9 +139,74 @@ public sealed class BusinessSetup(PosDbContext db, IUnitOfWork work, IAuthServic
         if (!hasher.Verify(currentPassword, user.PasswordHash)) throw new BusinessValidationException("Profile_CurrentInvalid");
         var row = await RowAsync(ct);
         var code = Convert.ToHexString(RandomNumberGenerator.GetBytes(24));
+        if (row.RecoveryUsername != user.Username) { row.RecoveryQuestion = null; row.RecoveryAnswerHash = null; }
         row.RecoveryHash = hasher.Hash(code); row.RecoveryUsername = user.Username; row.RecoveryFailures = 0; row.RecoveryLockedUntil = null;
         db.BusinessAudits.Add(new() { Actor=user.Username, Action="owner.recovery.created" });
         await db.SaveChangesAsync(ct); return code;
+    }
+
+    public static void ValidateRecoveryQuestion(string? question, string? answer)
+    {
+        if (string.IsNullOrWhiteSpace(question) || question.Trim().Length is < 10 or > 200 || question.Any(char.IsControl))
+            throw new BusinessValidationException("Recovery_QuestionInvalid");
+        var normalized = NormalizeAnswer(answer ?? "");
+        if (normalized.Length < 4 || Encoding.UTF8.GetByteCount(normalized) > 72 || normalized.Any(char.IsControl))
+            throw new BusinessValidationException("Recovery_AnswerInvalid");
+    }
+
+    private static string NormalizeAnswer(string value) => value.Normalize(NormalizationForm.FormKC).Trim().ToUpperInvariant();
+
+    public async Task SetRecoveryQuestionAsync(string currentPassword, string question, string answer, CancellationToken ct = default)
+    {
+        auth.RequireAdmin();
+        var user = auth.CurrentUser!;
+        if (!hasher.Verify(currentPassword, user.PasswordHash)) throw new BusinessValidationException("Profile_CurrentInvalid");
+        ValidateRecoveryQuestion(question, answer);
+        var row = await RowAsync(ct);
+        if (row.RecoveryUsername != user.Username) row.RecoveryHash = null;
+        row.RecoveryUsername = user.Username;
+        row.RecoveryQuestion = question.Trim();
+        row.RecoveryAnswerHash = hasher.Hash(NormalizeAnswer(answer));
+        row.RecoveryFailures = 0; row.RecoveryLockedUntil = null;
+        db.BusinessAudits.Add(new() { Actor = user.Username, Action = "owner.recovery.question.saved" });
+        await db.SaveChangesAsync(ct);
+    }
+
+    public async Task<string?> RecoveryQuestionAsync(string username, CancellationToken ct = default)
+    {
+        var row = await RowAsync(ct);
+        CheckRecoveryLock(row);
+        return row.RecoveryUsername == username.Trim() ? row.RecoveryQuestion : null;
+    }
+
+    public async Task RecoverWithAnswerAsync(string username, string answer, string newPassword, CancellationToken ct = default)
+    {
+        ValidatePassword(newPassword);
+        var row = await RowAsync(ct);
+        CheckRecoveryLock(row);
+        var normalized = NormalizeAnswer(answer);
+        if (row.RecoveryAnswerHash is null || row.RecoveryUsername != username.Trim() ||
+            normalized.Length < 4 || Encoding.UTF8.GetByteCount(normalized) > 72 ||
+            !hasher.Verify(normalized, row.RecoveryAnswerHash))
+            await RecoveryFailedAsync(row, ct);
+        var user = await db.Users.SingleAsync(user => user.Username == row.RecoveryUsername, ct);
+        user.SetPasswordHash(hasher.Hash(newPassword));
+        row.RecoveryFailures = 0; row.RecoveryLockedUntil = null;
+        db.BusinessAudits.Add(new() { Actor = user.Username, Action = "owner.recovery.answer.used" });
+        await db.SaveChangesAsync(ct);
+    }
+
+    private static void CheckRecoveryLock(BusinessConfiguration row)
+    {
+        if (row.RecoveryLockedUntil > DateTime.UtcNow) throw new BusinessValidationException("Setup_RecoveryLocked");
+        if (row.RecoveryLockedUntil is not null) { row.RecoveryFailures = 0; row.RecoveryLockedUntil = null; }
+    }
+
+    private async Task RecoveryFailedAsync(BusinessConfiguration row, CancellationToken ct)
+    {
+        if (++row.RecoveryFailures >= 5) row.RecoveryLockedUntil = DateTime.UtcNow.AddMinutes(15);
+        await db.SaveChangesAsync(ct);
+        throw new BusinessValidationException("Setup_RecoveryInvalid");
     }
     public async Task SaveTaxRuleAsync(ProductTaxRule rule, CancellationToken ct = default, decimal? priceInput = null, bool taxExclusive = false)
     {

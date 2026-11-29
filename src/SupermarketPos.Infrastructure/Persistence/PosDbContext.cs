@@ -113,7 +113,7 @@ public sealed class PosDbContext : DbContext
             e.HasMany(p => p.Batches).WithOne().HasForeignKey(batch => batch.ProductId).OnDelete(DeleteBehavior.Cascade);
             e.Navigation(p => p.Batches).HasField("_batches").UsePropertyAccessMode(PropertyAccessMode.Field);
             e.HasKey(p => p.Id);
-            e.Property(p => p.Barcode).IsRequired().HasMaxLength(64);
+            e.Property(p => p.Barcode).IsRequired().HasMaxLength(Product.MaxBarcodeLength);
             e.HasIndex(p => p.Barcode).IsUnique();
             e.Property(p => p.Name).IsRequired().HasMaxLength(200);
             e.Property(p => p.UnitPrice).HasColumnType("TEXT");

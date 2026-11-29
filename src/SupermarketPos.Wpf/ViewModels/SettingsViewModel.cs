@@ -54,6 +54,15 @@ public sealed partial class SettingsViewModel : ObservableObject
 
     public LanguageOption[] Languages { get; } = { new("en", "English"), new("ur", "اردو") };
 
+    public bool RetailPasswordRecovery => RetailTestEdition.Standalone;
+    [RelayCommand] private void ConfigureRecovery()
+    {
+        if (!RetailPasswordRecovery) return;
+        _auth.RequireAdmin();
+        var setup = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<IBusinessSetup>(_provider);
+        new Views.RetailPasswordRecoveryWindow(setup, true, Username) { Owner = System.Windows.Application.Current.MainWindow }.ShowDialog();
+    }
+
     [RelayCommand]
     private async Task OpenBusinessSettingsAsync()
     {

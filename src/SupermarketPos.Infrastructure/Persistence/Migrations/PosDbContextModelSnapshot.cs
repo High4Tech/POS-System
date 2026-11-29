@@ -59,6 +59,12 @@ namespace SupermarketPos.Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("RecoveryAnswerHash")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("RecoveryQuestion")
+                        .HasColumnType("TEXT");
+
                     b.Property<int>("RecoveryFailures")
                         .HasColumnType("INTEGER");
 
@@ -609,7 +615,7 @@ namespace SupermarketPos.Infrastructure.Persistence.Migrations
 
                     b.Property<string>("Barcode")
                         .IsRequired()
-                        .HasMaxLength(64)
+                        .HasMaxLength(512)
                         .HasColumnType("TEXT");
 
                     b.Property<long>("BaseStockQuantity")

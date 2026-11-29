@@ -31,7 +31,7 @@ try {
 $payload=Join-Path $out 'app'
 $mainExe=if($StandaloneRetail){'Wijgandu.exe'}else{'High4TechPosTest.exe'}
 $packId=if($StandaloneRetail){'WijganduRetailApp'}else{'High4TechPosTestApp'}
-$title=if($StandaloneRetail){'Wijgandu Retail'}else{'Wijgandu Test'}
+$title=if($StandaloneRetail){'ORMA Retail'}else{'Wijgandu Test'}
 & (Join-Path $PSScriptRoot 'Build-LocalDesktop.ps1') -Output $payload -Version $Version -Dotnet $Dotnet -TestRetailEdition:(!$StandaloneRetail) -RetailStandaloneEdition:$StandaloneRetail -NoRestore:$NoRestore
 Move-Item -LiteralPath (Join-Path $payload 'SupermarketPos.exe') -Destination (Join-Path $payload $mainExe)
 $notes=@'
@@ -42,9 +42,9 @@ Digital services are manual records. Complete the real activation or transfer th
 Catalog prices are dated reference data. Confirm the current package, eligibility and your own selling price/provider cost before use.
 This local testing installer is unsigned. It is not the final production distribution.
 '@
-if($StandaloneRetail){$notes="Wijgandu Retail POS`nCreate your store details, logo and local username/password on first start. Store data is separate in %LOCALAPPDATA%\WijganduRetail\Data.`nDigital services record your manual transactions; complete the actual operation through your authorized provider.`nThis installer is unsigned."}
+if($StandaloneRetail){$notes="ORMA Retail POS`nCreate your store details, logo and local username/password on first start. Store data is separate in %LOCALAPPDATA%\WijganduRetail\Data.`nDigital services record your manual transactions; complete the actual operation through your authorized provider.`nThis installer is unsigned."}
 Set-Content -LiteralPath (Join-Path $payload 'EDITION.txt') -Value $notes -Encoding utf8
-& $Vpk pack --packId $packId --packTitle $title --packVersion $Version --packDir $payload --mainExe $mainExe --channel testing --runtime win-x64 --icon (Join-Path $repo 'src/SupermarketPos.Wpf/Assets/retail.ico') --outputDir (Join-Path $out 'packages')
+& $Vpk pack --packId $packId --packTitle $title --packVersion $Version --packDir $payload --mainExe $mainExe --channel testing --runtime win-x64 --icon (Join-Path $repo $(if($StandaloneRetail){'src/SupermarketPos.Wpf/Assets/app.ico'}else{'src/SupermarketPos.Wpf/Assets/retail.ico'})) --outputDir (Join-Path $out 'packages')
 if($LASTEXITCODE -ne 0){throw 'Test edition packaging failed.'}
 $full=@(Get-ChildItem -LiteralPath (Join-Path $out 'packages') -Filter '*-full.nupkg')
 if($full.Count -ne 1){throw 'Expected exactly one test release package.'}

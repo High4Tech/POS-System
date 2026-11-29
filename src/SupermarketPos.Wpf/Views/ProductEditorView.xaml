@@ -41,7 +41,7 @@
                         <TextBlock Text="{loc:T Pharmacy_MedicineNameRequired}" Style="{StaticResource FormLabel}" TextWrapping="Wrap" Margin="0,3,0,4"/>
                         <ContentControl Content="{Binding MedicineNameSearch}" Margin="0,0,0,7"/>
                         <TextBlock Text="{loc:T Products_Barcode}" Style="{StaticResource FormLabel}" TextWrapping="Wrap" Margin="0,3,0,4"/>
-                        <TextBox Text="{Binding Editor.Barcode, UpdateSourceTrigger=PropertyChanged, ValidatesOnDataErrors=True}" AutomationProperties.Name="{loc:T Products_Barcode}" Margin="0,0,0,7" x:Name="MedicineBarcodeField" FlowDirection="LeftToRight" MaxLength="64"/>
+                        <TextBox Text="{Binding Editor.Barcode, UpdateSourceTrigger=PropertyChanged, ValidatesOnDataErrors=True}" AutomationProperties.Name="{loc:T Products_Barcode}" Margin="0,0,0,7" x:Name="MedicineBarcodeField" FlowDirection="LeftToRight" MaxLength="512"/>
                         <TextBlock Text="{loc:T Products_Category}" Style="{StaticResource FormLabel}" TextWrapping="Wrap" Margin="0,3,0,4"/>
                         <ComboBox SelectedValue="{Binding Editor.CategoryId}" ItemsSource="{Binding Editor.Categories}" SelectedValuePath="Id" DisplayMemberPath="Name" AutomationProperties.Name="{loc:T Products_Category}" Margin="0,0,0,7"/>
                         <TextBlock Text="{loc:T Pharmacy_Generic}" Style="{StaticResource FormLabel}" TextWrapping="Wrap" Margin="0,3,0,4"/>
@@ -76,7 +76,7 @@
                             <TextBlock Text="{loc:T Measure_PackPrice}" Style="{StaticResource FormLabel}" TextWrapping="Wrap" Margin="0,3,0,4"/>
                             <TextBox Text="{Binding Editor.PackagePrice, UpdateSourceTrigger=PropertyChanged, ValidatesOnDataErrors=True}" AutomationProperties.Name="{loc:T Measure_PackPrice}" Margin="0,0,0,7" />
                             <TextBlock Text="{loc:T Measure_PackBarcode}" Style="{StaticResource FormLabel}" TextWrapping="Wrap" Margin="0,3,0,4"/>
-                            <TextBox Text="{Binding Editor.PackageBarcode, UpdateSourceTrigger=PropertyChanged, ValidatesOnDataErrors=True}" AutomationProperties.Name="{loc:T Measure_PackBarcode}" Margin="0,0,0,7" x:Name="MedicinePackBarcodeField" MaxLength="64" FlowDirection="LeftToRight"/>
+                            <TextBox Text="{Binding Editor.PackageBarcode, UpdateSourceTrigger=PropertyChanged, ValidatesOnDataErrors=True}" AutomationProperties.Name="{loc:T Measure_PackBarcode}" Margin="0,0,0,7" x:Name="MedicinePackBarcodeField" MaxLength="512" FlowDirection="LeftToRight"/>
                         </StackPanel>
                     </StackPanel>
                     <StackPanel>
@@ -150,7 +150,7 @@
                             </Style>
                         </Button.Style>
                     </Button>
-                    <TextBox x:Name="BarcodeField" Text="{Binding Editor.Barcode, UpdateSourceTrigger=PropertyChanged,ValidatesOnDataErrors=True}" FlowDirection="LeftToRight" />
+                    <TextBox x:Name="BarcodeField" MaxLength="512" Text="{Binding Editor.Barcode, UpdateSourceTrigger=PropertyChanged,ValidatesOnDataErrors=True}" FlowDirection="LeftToRight" />
                 </DockPanel>
                 <TextBlock Text="{loc:T Scanner_WaitingBarcode}" Style="{StaticResource Muted}" Margin="0,0,0,8"
                            Visibility="{Binding IsCaptureArmed, Converter={StaticResource BoolToVis}}" />
@@ -281,7 +281,7 @@
                 <StackPanel Visibility="{Binding Editor.UsesPackaging,Converter={StaticResource BoolToVis}}">
                  <TextBlock Text="{loc:T Measure_PurchaseUnit}" Style="{StaticResource FormLabel}"/><ComboBox ItemsSource="{Binding Editor.PurchaseUnits}" DisplayMemberPath="Name" SelectedValuePath="Code" SelectedValue="{Binding Editor.PurchaseUnit}"/>
                  <TextBlock Text="{loc:T Measure_UnitsPerPack}" Style="{StaticResource FormLabel}"/><TextBox Text="{Binding Editor.UnitsPerPackage,UpdateSourceTrigger=PropertyChanged,ValidatesOnDataErrors=True}"/>
-                 <TextBlock Text="{loc:T Measure_PackBarcode}" Style="{StaticResource FormLabel}"/><TextBox x:Name="PackageBarcodeField" Text="{Binding Editor.PackageBarcode,UpdateSourceTrigger=PropertyChanged,ValidatesOnDataErrors=True}" MaxLength="64" FlowDirection="LeftToRight"/>
+                 <TextBlock Text="{loc:T Measure_PackBarcode}" Style="{StaticResource FormLabel}"/><TextBox x:Name="PackageBarcodeField" Text="{Binding Editor.PackageBarcode,UpdateSourceTrigger=PropertyChanged,ValidatesOnDataErrors=True}" MaxLength="512" FlowDirection="LeftToRight"/>
                  <TextBlock Text="{loc:T Measure_PackCost}" Style="{StaticResource FormLabel}"/><TextBox Text="{Binding Editor.PackageCost,UpdateSourceTrigger=PropertyChanged,ValidatesOnDataErrors=True}"/>
                  <TextBlock Text="{loc:T Measure_PackPrice}" Style="{StaticResource FormLabel}"/><TextBox Text="{Binding Editor.PackagePrice,UpdateSourceTrigger=PropertyChanged,ValidatesOnDataErrors=True}"/>
                 </StackPanel>

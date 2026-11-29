@@ -30,13 +30,13 @@ internal static partial class Program
 
     private static async Task CompletionUpdateChecks(string root,SoftwareUpdates updates)
     {
-        Assert(AppBrand.Name==(RetailTestEdition.Enabled?"Wijgandu":"ORMA"),"Software branding follows the edition");
+        Assert(AppBrand.Name==(RetailTestEdition.Enabled&&!RetailTestEdition.Standalone?"Wijgandu":"ORMA"),"Software branding follows the edition");
         Assert(SoftwareBrand.Name==AppBrand.Name&&ReceiptDocument.SoftwareFooter.StartsWith(AppBrand.Name+" by "),"Receipt software footer follows edition without changing business identity");
         var icon=Application.GetResourceStream(new Uri("/SupermarketPos;component/Assets/app.ico",UriKind.Relative))!;
         using(var stream=icon.Stream)
         {
             var hash=Convert.ToHexString(SHA256.HashData(stream));
-            Assert(hash==(RetailTestEdition.Enabled?"5F3AE0828ED00A78E214E41FC411D720B459330E1FD20625C49D1CEE48A80A14":"E82F7B77460C9D9516EA2955F12C03A9B5E8524089FACB26598DE487190E73E4"),"WPF caption resolves the correct edition icon");
+            Assert(hash==(RetailTestEdition.Enabled&&!RetailTestEdition.Standalone?"5F3AE0828ED00A78E214E41FC411D720B459330E1FD20625C49D1CEE48A80A14":"E82F7B77460C9D9516EA2955F12C03A9B5E8524089FACB26598DE487190E73E4"),"WPF caption resolves the correct edition icon");
         }
         if(RetailTestEdition.Standalone)
         {

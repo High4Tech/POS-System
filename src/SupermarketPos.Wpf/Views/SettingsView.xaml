@@ -83,6 +83,7 @@
                                      FlowDirection="LeftToRight" Margin="0,0,0,16" />
                         <Button x:Name="ChangePasswordButton" Content="{loc:T Profile_ChangePassword}" Style="{StaticResource PrimaryButton}"
                                 HorizontalAlignment="Left" Click="ChangePassword" />
+                        <Button Content="{loc:T Recovery_Configure}" Command="{Binding ConfigureRecoveryCommand}" Style="{StaticResource GhostButton}" Visibility="{Binding RetailPasswordRecovery,Converter={StaticResource BoolToVis}}" Margin="0,8,0,0"/>
                         <TextBlock Text="{Binding PasswordStatus}" Foreground="{StaticResource SuccessBrush}" TextWrapping="Wrap" Margin="0,8,0,0"
                                    Visibility="{Binding PasswordStatus, Converter={StaticResource StrToVis}}" />
                         <TextBlock Text="{Binding PasswordError}" Foreground="{StaticResource DangerBrush}" TextWrapping="Wrap" Margin="0,8,0,0"

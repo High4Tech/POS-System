@@ -28,6 +28,7 @@
 
                 <Button Content="{loc:T Login_Button}" Command="{Binding LoginCommand}"
                         Style="{StaticResource PrimaryButton}" Margin="0,12,0,0" />
+            <Button Content="{loc:T Recovery_Forgot}" Command="{Binding ForgotPasswordCommand}" Style="{StaticResource GhostButton}" Visibility="{Binding RetailPasswordRecovery,Converter={StaticResource BoolToVis}}" Margin="0,8,0,0"/>
             <Button Command="{Binding RecoverOwnerCommand}" Style="{StaticResource GhostButton}" Margin="0,8,0,0" HorizontalContentAlignment="Stretch">
                 <TextBlock Text="{loc:T Recovery_Open}" TextWrapping="Wrap" TextAlignment="Center" />
             </Button>

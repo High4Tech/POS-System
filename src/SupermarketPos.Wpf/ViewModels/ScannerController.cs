@@ -35,6 +35,7 @@ public sealed partial class ScannerController : ObservableObject
     private int _pausedDialogs;
     private string? _link;
     private DateTimeOffset _qrExpiresAt;
+    private long _duplicatePairings;
 
     public ScannerController(ScannerSession session, MobileScannerHost host, ScannerStorage storage,
         StoreProfile profile, ScannerFeedback sound)
@@ -375,6 +376,12 @@ public sealed partial class ScannerController : ObservableObject
 
     private void PublishStatus()
     {
+        if (_duplicatePairings != _session.DuplicatePairings)
+        {
+            _duplicatePairings = _session.DuplicatePairings;
+            Error = Text["Scanner_AlreadyPaired"];
+            _sound.PlayWarning();
+        }
         var status = _session.Status;
         IsPaired = status.Paired;
         IsConnected = status.Connected;
