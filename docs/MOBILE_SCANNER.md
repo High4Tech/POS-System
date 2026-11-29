@@ -2,6 +2,12 @@
 
 **POS Scannar** is the Android companion for the Windows POS. Install the signed test APK on Android 7.0 or newer. The Android package ID lets it update older test builds signed with the same certificate. Version 1.9 adds mutual unpairing and preserves pairing through temporary connection failures. Update both the phone and the Windows POS.
 
+Version 1.9 starts in **Single Scan** mode. An explicit switch to Continuous Scan is saved; switching back to Single Scan saves that choice too.
+
+The [1.9 testing APK](https://github.com/High4Tech/POS-System/releases/tag/scanner-v1.9) uses the existing local Android debug signing key. Its certificate differs from the earlier 1.8 test APK, so Android cannot install this artifact over 1.8. Replacing that old test app requires a one-time uninstall/fresh install and pairing again. First use Unpair for that phone in the updated POS; keep the old phone app connected so it clears the old pairing. PC sales, stock and customer data are unaffected. Normal subsequent disconnects and reconnections retain pairing. No phone app was uninstalled or modified during verification.
+
+An in-place update retaining old phone data requires the original 1.8 signing key. The old APK contains only its public certificate and cannot supply that private key. Signing keys must stay outside Git and customer installers.
+
 ## Pair and reconnect
 
 1. Set up the local transport using the table below. Select the same method in Windows and Android.
