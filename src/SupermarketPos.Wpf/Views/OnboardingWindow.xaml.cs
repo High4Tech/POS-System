@@ -18,7 +18,9 @@ public partial class OnboardingWindow : Window
     private readonly IAuthService _auth;
     private readonly LicenseClient _license;
     private readonly PosStorage _storage;
-    private PasswordBox? _password, _confirm;
+    private PasswordBox? _password, _confirm, _recoveryAnswer, _confirmRecoveryAnswer;
+    private TextBox? _recoveryQuestion;
+    private (string Question,string Answer)? _ownerRecovery;
     private BusinessForm? _form;
     private bool _attempted;
     private readonly HashSet<string> _touched = [];
@@ -32,12 +34,12 @@ public partial class OnboardingWindow : Window
         vm.DataFolder = Path.GetDirectoryName(storage.DatabasePath)!;
         SourceInitialized += (_,_) => { Width=Math.Min(1100,SystemParameters.WorkArea.Width); Height=Math.Min(820,SystemParameters.WorkArea.Height); };
         Loaded += async (_, _) => { await vm.LoadAsync(); Draw(); };
-        Closing += (_, args) => { if (_vm.Busy && !_saved) args.Cancel = true; };
+        Closing += (_, args) => { if (_vm.Busy && !_saved) args.Cancel = true; else { _ownerPassword=null;_ownerRecovery=null;_password?.Clear();_confirm?.Clear();_recoveryAnswer?.Clear();_confirmRecoveryAnswer?.Clear(); } };
     }
     private static string T(string key) => LocalizationManager.Instance[key];
     private void Draw()
     {
-        _vm.Error = null; _password = _confirm = null; _attempted=false; _touched.Clear(); _actionErrors.Clear();
+        _vm.Error = null; _password = _confirm = _recoveryAnswer = _confirmRecoveryAnswer = null; _recoveryQuestion=null; _attempted=false; _touched.Clear(); _actionErrors.Clear();
         var form = new BusinessForm(); var p = _vm.Profile;
         _form=form;
         Heading.Text = T("Setup_Step" + _vm.Step);
@@ -122,6 +124,11 @@ public partial class OnboardingWindow : Window
                 {
                     form.Text("Login_Username", _vm, nameof(_vm.Username), true, 64);
                     _password = new(); _confirm = new(); form.Password("Profile_NewPassword","Password", _password); form.Password("Profile_ConfirmPassword","ConfirmPassword", _confirm);
+                    _recoveryQuestion=new(){MaxLength=200,Text=_ownerRecovery?.Question??""};
+                    _recoveryAnswer=new();_confirmRecoveryAnswer=new();
+                    form.Field("Recovery_Question","RecoveryQuestion",_recoveryQuestion);
+                    form.Password("Recovery_Answer","RecoveryAnswer",_recoveryAnswer);form.Password("Recovery_ConfirmAnswer","ConfirmRecoveryAnswer",_confirmRecoveryAnswer);
+                    form.Add("",BusinessForm.Label("Recovery_QuestionHelp"),true);
                 }
                 else form.Add("", new TextBlock { Text = T("Setup_OwnerReady"), TextWrapping = TextWrapping.Wrap }, true);
                 break;
@@ -179,6 +186,10 @@ public partial class OnboardingWindow : Window
                     catch(BusinessValidationException ex){errors["Password"]=ex.Message;}
                 Required("ConfirmPassword",_confirm?.Password);
                 if(!string.IsNullOrEmpty(_confirm?.Password)&&_password?.Password!=_confirm.Password)errors["ConfirmPassword"]="Profile_PasswordMismatch";
+                Required("RecoveryQuestion",_recoveryQuestion?.Text);Required("RecoveryAnswer",_recoveryAnswer?.Password);Required("ConfirmRecoveryAnswer",_confirmRecoveryAnswer?.Password);
+                try{Infrastructure.Business.BusinessSetup.ValidateRecoveryQuestion(_recoveryQuestion?.Text,_recoveryAnswer?.Password);}
+                catch(BusinessValidationException ex){var field=ex.Message=="Recovery_QuestionInvalid"?"RecoveryQuestion":"RecoveryAnswer";errors.TryAdd(field,ex.Message);}
+                if(!string.IsNullOrEmpty(_confirmRecoveryAnswer?.Password)&&_recoveryAnswer?.Password!=_confirmRecoveryAnswer.Password)errors["ConfirmRecoveryAnswer"]="Recovery_AnswerMismatch";
             }
         }
         if(_vm.Step==5 && _vm.Profile.FbrStatus=="sandbox" && (_vm.Profile.FbrProvider!="mock"||_vm.Profile.FbrRoute=="none"))errors[nameof(BusinessProfile.FbrProvider)]="Validation_Mock";
@@ -241,6 +252,8 @@ public partial class OnboardingWindow : Window
             {
                 if (_password?.Password != _confirm?.Password) throw new BusinessValidationException("Profile_PasswordMismatch");
                 Infrastructure.Business.BusinessSetup.ValidatePassword(_password?.Password); _ownerPassword = _password!.Password;
+                Infrastructure.Business.BusinessSetup.ValidateRecoveryQuestion(_recoveryQuestion?.Text,_recoveryAnswer?.Password);
+                _ownerRecovery=(_recoveryQuestion!.Text,_recoveryAnswer!.Password);
             }
             if(_vm.Step==6)
             {
@@ -261,12 +274,12 @@ public partial class OnboardingWindow : Window
             if (_vm.Step == 8)
             {
                 DataLocation.ValidateChange(Path.GetDirectoryName(_storage.DatabasePath)!, _vm.DataFolder);
-                _vm.RecoveryCode = await _setup.CompleteAsync(_vm.Profile, _vm.Username, _ownerPassword);
+                _vm.RecoveryCode = await _setup.CompleteAsync(_vm.Profile, _vm.Username, _ownerPassword,recoveryQuestion:_ownerRecovery?.Question,recoveryAnswer:_ownerRecovery?.Answer);
                 if (!_vm.HasUsers) await _auth.LoginAsync(_vm.Username, _ownerPassword!);
                 // Account/profile commit is authoritative even if scheduling relocation fails.
                 try { DataLocation.Schedule(Path.GetDirectoryName(_storage.DatabasePath)!, _vm.DataFolder); }
                 catch { _vm.Error = T("Storage_FolderScheduleFailed"); }
-                _ownerPassword = null;
+                _ownerPassword = null;_ownerRecovery=null;
                 _saved = true;
                 if (_vm.RecoveryCode is { } recovery)
                 {

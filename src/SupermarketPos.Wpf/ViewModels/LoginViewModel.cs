@@ -18,10 +18,9 @@ public sealed partial class LoginViewModel : ObservableObject
         if (_setup is not null) new Views.OwnerRecoveryWindow(_setup) { Owner = System.Windows.Application.Current.MainWindow }.ShowDialog();
     }
 
-    public bool RetailPasswordRecovery => Common.RetailTestEdition.Standalone;
     [RelayCommand] private void ForgotPassword()
     {
-        if (RetailPasswordRecovery && _setup is not null)
+        if (_setup is not null)
             new Views.RetailPasswordRecoveryWindow(_setup, false, Username) { Owner = System.Windows.Application.Current.MainWindow }.ShowDialog();
     }
 
