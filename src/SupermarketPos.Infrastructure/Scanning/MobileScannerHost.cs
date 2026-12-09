@@ -212,7 +212,7 @@ public sealed class MobileScannerHost(ScannerSession session, IScannerIdentitySt
     }
 
     private static X509Certificate2 ImportCertificate(byte[] pfx) =>
-        new(pfx, (string?)null, X509KeyStorageFlags.UserKeySet);
+        X509CertificateLoader.LoadPkcs12(pfx,null,X509KeyStorageFlags.UserKeySet);
 
     private sealed record PairRequest(string? Code, string? DeviceName, Guid ClientId = default, string? ExistingCredential = null);
 }

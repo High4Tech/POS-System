@@ -147,10 +147,10 @@
                                     <Border>
                                         <Border.Style>
                                             <Style TargetType="Border" BasedOn="{StaticResource Badge}">
-                                                <Setter Property="Background" Value="#2216A34A" />
+                                                <Setter Property="Background" Value="#E5E5E5" />
                                                 <Style.Triggers>
                                                     <DataTrigger Binding="{Binding IsLowStock}" Value="True">
-                                                        <Setter Property="Background" Value="#22EF4444" />
+                                                        <Setter Property="Background" Value="#E5E5E5" />
                                                     </DataTrigger>
                                                 </Style.Triggers>
                                             </Style>
@@ -159,7 +159,7 @@
                                                    TextWrapping="Wrap" ToolTip="{Binding StatusText}">
                                             <TextBlock.Style>
                                                 <Style TargetType="TextBlock">
-                                                    <Setter Property="Foreground" Value="#15803D" />
+                                                    <Setter Property="Foreground" Value="#333333" />
                                                     <Style.Triggers>
                                                         <DataTrigger Binding="{Binding IsLowStock}" Value="True">
                                                             <Setter Property="Foreground" Value="#B91C1C" />

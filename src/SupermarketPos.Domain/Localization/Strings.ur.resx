@@ -1322,4 +1322,45 @@
   <data name="Recovery_ShowQuestion" xml:space="preserve"><value>میرا سوال دکھائیں</value></data>
   <data name="Recovery_NotConfigured" xml:space="preserve"><value>اس صارف کے لیے سوال محفوظ نہیں۔ مالک کا بازیابی کوڈ استعمال کریں، یا سائن ان کرکے ترتیبات میں سوال مقرر کریں۔</value></data>
   <data name="Recovery_QuestionSaved" xml:space="preserve"><value>بازیابی کا سوال محفوظ ہوگیا۔</value></data>
+  <data name="Statement_Business" xml:space="preserve"><value>کاروباری رپورٹس</value></data>
+  <data name="Statement_Type" xml:space="preserve"><value>رپورٹ کی قسم</value></data>
+  <data name="Statement_Generate" xml:space="preserve"><value>رپورٹ بنائیں</value></data>
+  <data name="Statement_Preview" xml:space="preserve"><value>پیش منظر / پرنٹ</value></data>
+  <data name="Statement_Purchases" xml:space="preserve"><value>مدت میں وصول کردہ خریداری</value></data>
+  <data name="Statement_Inventory" xml:space="preserve"><value>موجودہ اسٹاک کی مالیت</value></data>
+  <data name="Statement_Movements" xml:space="preserve"><value>اسٹاک کی نقل و حرکت</value></data>
+  <data name="Statement_Cashiers" xml:space="preserve"><value>کیشیئر کے لحاظ سے فروخت</value></data>
+  <data name="Statement_ReturnReceipt" xml:space="preserve"><value>مقامی واپسی کی رسید</value></data>
+  <data name="Statement_ReturnId" xml:space="preserve"><value>واپسی نمبر</value></data>
+  <data name="Statement_InitialPaid" xml:space="preserve"><value>وصولی کے وقت ادا شدہ</value></data>
+  <data name="Statement_InitialCredit" xml:space="preserve"><value>وصولی کے وقت ادھار</value></data>
+  <data name="Statement_PurchaseBasis" xml:space="preserve"><value>تاریخ وصولی کی ہے۔ ادائیگی کے کالم صرف وصولی کے وقت کی ادائیگی دکھاتے ہیں، بعد کی ادائیگیاں شامل نہیں۔</value></data>
+  <data name="Statement_CurrentStock" xml:space="preserve"><value>موجودہ اسٹاک کا خلاصہ؛ منتخب مدت اس پر لاگو نہیں ہوتی۔</value></data>
+  <data name="Statement_KnownValue" xml:space="preserve"><value>درج شدہ لاگت پر مالیت</value></data>
+  <data name="Statement_UnknownQuantity" xml:space="preserve"><value>نامعلوم لاگت والی مقدار</value></data>
+  <data name="Statement_UnknownProducts" xml:space="preserve"><value>نامعلوم لاگت والی مصنوعات</value></data>
+  <data name="Statement_ValueBasis" xml:space="preserve"><value>بیچ اور آلے کی وصولی لاگت، اور غیر مختص اسٹاک کی موجودہ درج شدہ لاگت استعمال ہوتی ہے۔ نامعلوم لاگت ذیلی مجموعے میں شامل نہیں۔ یہ تاریخی یا FIFO مالیت نہیں ہے۔</value></data>
+  <data name="Statement_StockMismatch" xml:space="preserve"><value>اسٹاک اور آلات کی مقدار مختلف ہے۔ مالیت نکالنے سے پہلے اسٹاک درست کریں۔</value></data>
+  <data name="Statement_Movement" xml:space="preserve"><value>نقل و حرکت</value></data>
+  <data name="Statement_Entries" xml:space="preserve"><value>اندراجات</value></data>
+  <data name="Statement_Cashier" xml:space="preserve"><value>کیشیئر</value></data>
+  <data name="Statement_CheckoutCash" xml:space="preserve"><value>فروخت کے وقت وصول شدہ نقد</value></data>
+  <data name="Statement_CheckoutCard" xml:space="preserve"><value>فروخت کے وقت کارڈ سے وصولی</value></data>
+  <data name="Statement_ReturnGross" xml:space="preserve"><value>مدت میں درج شدہ واپسی</value></data>
+  <data name="Statement_CashRefund" xml:space="preserve"><value>نقد واپسی</value></data>
+  <data name="Statement_CardRefund" xml:space="preserve"><value>کارڈ پر واپسی</value></data>
+  <data name="Statement_ReceivableReduction" xml:space="preserve"><value>واجب الوصول رقم میں کمی</value></data>
+  <data name="Statement_CustomerCredit" xml:space="preserve"><value>گاہک کو جاری کردہ کریڈٹ</value></data>
+  <data name="Statement_Disposition" xml:space="preserve"><value>اسٹاک کی حالت</value></data>
+  <data name="Statement_CashierBasis" xml:space="preserve"><value>فروخت کی تاریخ ادائیگی کے وقت کی ہے۔ واپسی درج ہونے کی تاریخ اور اصل رسید کے کیشیئر کے مطابق ہے، چاہے فروخت پرانی ہو۔ بعد کی ادائیگیاں اور کریڈٹ کی واپسی الگ کھاتے میں ہیں؛ یہ اعداد منافع نہیں ہیں۔</value></data>
+  <data name="Statement_MoveOpeningStock" xml:space="preserve"><value>ابتدائی اسٹاک</value></data>
+  <data name="Statement_MovePurchaseReceipt" xml:space="preserve"><value>خریداری کی وصولی</value></data>
+  <data name="Statement_MoveSale" xml:space="preserve"><value>فروخت</value></data>
+  <data name="Statement_MoveManualAdjustment" xml:space="preserve"><value>اسٹاک کی درستگی</value></data>
+  <data name="Statement_MoveBatchAssignment" xml:space="preserve"><value>بیچ کی تخصیص</value></data>
+  <data name="Statement_MoveBatchHold" xml:space="preserve"><value>بیچ پر پابندی</value></data>
+  <data name="Statement_MoveStockTransfer" xml:space="preserve"><value>اسٹاک کی منتقلی</value></data>
+  <data name="Statement_MoveSaleReturn" xml:space="preserve"><value>فروخت کی واپسی</value></data>
+  <data name="Statement_From" xml:space="preserve"><value>سے</value></data>
+  <data name="Statement_To" xml:space="preserve"><value>تک</value></data>
 </root>

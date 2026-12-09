@@ -1322,4 +1322,45 @@
   <data name="Recovery_ShowQuestion" xml:space="preserve"><value>Show my question</value></data>
   <data name="Recovery_NotConfigured" xml:space="preserve"><value>No saved question for this username. Use the owner recovery code, or sign in and set a question in Settings.</value></data>
   <data name="Recovery_QuestionSaved" xml:space="preserve"><value>Recovery question saved.</value></data>
+  <data name="Statement_Business" xml:space="preserve"><value>Business reports</value></data>
+  <data name="Statement_Type" xml:space="preserve"><value>Report type</value></data>
+  <data name="Statement_Generate" xml:space="preserve"><value>Generate report</value></data>
+  <data name="Statement_Preview" xml:space="preserve"><value>Preview / print</value></data>
+  <data name="Statement_Purchases" xml:space="preserve"><value>Purchases received in period</value></data>
+  <data name="Statement_Inventory" xml:space="preserve"><value>Current stock valuation</value></data>
+  <data name="Statement_Movements" xml:space="preserve"><value>Stock movements</value></data>
+  <data name="Statement_Cashiers" xml:space="preserve"><value>Sales by cashier</value></data>
+  <data name="Statement_ReturnReceipt" xml:space="preserve"><value>Local return receipt</value></data>
+  <data name="Statement_ReturnId" xml:space="preserve"><value>Return number</value></data>
+  <data name="Statement_InitialPaid" xml:space="preserve"><value>Paid at receiving</value></data>
+  <data name="Statement_InitialCredit" xml:space="preserve"><value>Credit at receiving</value></data>
+  <data name="Statement_PurchaseBasis" xml:space="preserve"><value>Dates use receiving time. Payment columns show the original receiving payment, excluding later settlements.</value></data>
+  <data name="Statement_CurrentStock" xml:space="preserve"><value>Current stock snapshot; the date range does not apply.</value></data>
+  <data name="Statement_KnownValue" xml:space="preserve"><value>Value at recorded cost</value></data>
+  <data name="Statement_UnknownQuantity" xml:space="preserve"><value>Quantity with unknown cost</value></data>
+  <data name="Statement_UnknownProducts" xml:space="preserve"><value>Products with unknown cost</value></data>
+  <data name="Statement_ValueBasis" xml:space="preserve"><value>Uses batch/device receiving costs and current recorded cost for unassigned stock. Unknown costs are excluded from the known-value subtotal. This is not a historical or FIFO valuation.</value></data>
+  <data name="Statement_StockMismatch" xml:space="preserve"><value>Stock and device quantities do not agree. Review the product stock before valuing it.</value></data>
+  <data name="Statement_Movement" xml:space="preserve"><value>Movement</value></data>
+  <data name="Statement_Entries" xml:space="preserve"><value>Entries</value></data>
+  <data name="Statement_Cashier" xml:space="preserve"><value>Cashier</value></data>
+  <data name="Statement_CheckoutCash" xml:space="preserve"><value>Cash received at checkout</value></data>
+  <data name="Statement_CheckoutCard" xml:space="preserve"><value>Card received at checkout</value></data>
+  <data name="Statement_ReturnGross" xml:space="preserve"><value>Returns posted in period</value></data>
+  <data name="Statement_CashRefund" xml:space="preserve"><value>Cash refund</value></data>
+  <data name="Statement_CardRefund" xml:space="preserve"><value>Card refund</value></data>
+  <data name="Statement_ReceivableReduction" xml:space="preserve"><value>Receivable reduced</value></data>
+  <data name="Statement_CustomerCredit" xml:space="preserve"><value>Customer credit issued</value></data>
+  <data name="Statement_Disposition" xml:space="preserve"><value>Stock disposition</value></data>
+  <data name="Statement_CashierBasis" xml:space="preserve"><value>Sales use checkout time. Returns use posting time and the original invoice cashier, even when the sale is older. Later account payments and credit refunds are separate ledger activity; these figures are not profit.</value></data>
+  <data name="Statement_MoveOpeningStock" xml:space="preserve"><value>Opening stock</value></data>
+  <data name="Statement_MovePurchaseReceipt" xml:space="preserve"><value>Purchase receiving</value></data>
+  <data name="Statement_MoveSale" xml:space="preserve"><value>Sale</value></data>
+  <data name="Statement_MoveManualAdjustment" xml:space="preserve"><value>Stock adjustment</value></data>
+  <data name="Statement_MoveBatchAssignment" xml:space="preserve"><value>Batch assignment</value></data>
+  <data name="Statement_MoveBatchHold" xml:space="preserve"><value>Batch hold</value></data>
+  <data name="Statement_MoveStockTransfer" xml:space="preserve"><value>Stock transfer</value></data>
+  <data name="Statement_MoveSaleReturn" xml:space="preserve"><value>Sale return</value></data>
+  <data name="Statement_From" xml:space="preserve"><value>From</value></data>
+  <data name="Statement_To" xml:space="preserve"><value>To</value></data>
 </root>

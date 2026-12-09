@@ -49,6 +49,7 @@ public static class DependencyInjection
         services.AddScoped<InvoiceMarginService>();
         services.AddScoped<IInventoryService, InventoryService>();
         services.AddScoped<IReportService, ReportService>();
+        services.AddScoped<BusinessReports>();
         services.AddScoped<IBarcodeService, BarcodeService>();
 
         // Documents (QuestPDF)

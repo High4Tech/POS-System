@@ -8,7 +8,7 @@ namespace SupermarketPos.Wpf.Common;
 
 public enum ColumnResizeEdge { None, Leading, Trailing }
 
-public static class TableLayout
+public static partial class TableLayout
 {
     private static Dictionary<string, double[]> _widths = new(StringComparer.Ordinal);
     private static Dictionary<string, int[]> _orders = new(StringComparer.Ordinal);
@@ -27,9 +27,6 @@ public static class TableLayout
 
     private static readonly DependencyProperty DragProperty = DependencyProperty.RegisterAttached(
         "Drag", typeof(Drag), typeof(TableLayout), new PropertyMetadata(null));
-
-    private static readonly DependencyProperty DefaultWidthsProperty = DependencyProperty.RegisterAttached(
-        "DefaultWidths", typeof(DataGridLength[]), typeof(TableLayout), new PropertyMetadata(null));
 
     public static RoutedUICommand FitColumnsCommand { get; } = new();
 
@@ -50,11 +47,8 @@ public static class TableLayout
     private static void KeyChanged(DependencyObject element, DependencyPropertyChangedEventArgs e)
     {
         if (element is not DataGrid grid) return;
-        grid.Loaded -= Restore;
-        grid.ColumnReordered -= RememberOrder;
         if (e.NewValue is not string key || string.IsNullOrWhiteSpace(key)) return;
-        grid.Loaded += Restore;
-        grid.ColumnReordered += RememberOrder;
+        Attach(grid);
         if (grid.IsLoaded) Restore(grid, new RoutedEventArgs());
     }
 
@@ -62,9 +56,6 @@ public static class TableLayout
     {
         if (sender is not DataGrid grid || GetKey(grid) is not { } key) return;
         var count = grid.Columns.Count;
-        if (grid.GetValue(DefaultWidthsProperty) is not DataGridLength[] defaults || defaults.Length != count)
-            grid.SetValue(DefaultWidthsProperty, grid.Columns
-                .Select(column => new DataGridLength(column.Width.Value, column.Width.UnitType)).ToArray());
         if (_orders.TryGetValue(key, out var order) && order is not null &&
             order.Length == count && order.Order().SequenceEqual(Enumerable.Range(0, count)))
         {
@@ -78,36 +69,41 @@ public static class TableLayout
                 if (double.IsFinite(widths[index]) && widths[index] > 0 && widths[index] <= 10000)
                     grid.Columns[index].Width = new DataGridLength(widths[index]);
         }
+        PinActions(grid);
+        QueueFit(grid);
     }
 
     private static void CanFitColumnsToTable(object sender, CanExecuteRoutedEventArgs e)
     {
-        e.CanExecute = sender is DataGrid grid && GetKey(grid) is { } key && _widths.ContainsKey(key);
+        e.CanExecute = sender is DataGrid;
         e.Handled = true;
     }
 
     private static void FitColumnsToTable(object sender, ExecutedRoutedEventArgs e)
     {
-        if (sender is not DataGrid grid || GetKey(grid) is not { } key ||
-            grid.GetValue(DefaultWidthsProperty) is not DataGridLength[] defaults ||
-            defaults.Length != grid.Columns.Count) return;
-        for (var index = 0; index < defaults.Length; index++)
-            grid.Columns[index].Width = defaults[index];
-        _widths.Remove(key);
+        if (sender is not DataGrid grid) return;
+        if (GetKey(grid) is { } key) _widths.Remove(key);
+        grid.SetValue(ManualWidthsProperty,false);
         _widthFile?.Write(_widths);
+        QueueFit(grid);
         e.Handled = true;
     }
 
     private static void RememberOrder(object? sender, DataGridColumnEventArgs e)
     {
         if (sender is not DataGrid grid || GetKey(grid) is not { } key) return;
-        // DisplayIndex moves with the header. The collection index stays with the column and its saved width.
-        _orders[key] = Enumerable.Range(0, grid.Columns.Count).OrderBy(index => grid.Columns[index].DisplayIndex).ToArray();
-        _orderFile?.Write(_orders);
+        // WPF must finish its display-index transaction before actions are pinned and the order is saved.
+        grid.Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Loaded,new Action(()=>
+        {
+            if(GetKey(grid)!=key)return;PinActions(grid);
+            _orders[key] = Enumerable.Range(0, grid.Columns.Count).OrderBy(index => grid.Columns[index].DisplayIndex).ToArray();
+            _orderFile?.Write(_orders);
+        }));
     }
 
     private static void Remember(DataGrid grid)
     {
+        grid.SetValue(ManualWidthsProperty,true);
         if (GetKey(grid) is not { } key) return;
         _widths[key] = grid.Columns.Select(column => column.Width.IsAbsolute ? column.Width.Value : column.ActualWidth).ToArray();
         _widthFile?.Write(_widths);
@@ -144,7 +140,7 @@ public static class TableLayout
         var index = Array.IndexOf(columns, selected);
         if (index < 0 || columns.Any(column => column.ActualWidth <= 0)) return null;
         return new Drag(grid, columns, columns.Select(column => column.Width).ToArray(),
-            columns.Select(column => column.ActualWidth).ToArray(), index, Mouse.GetPosition(grid).X, GetResizeGrip(grip));
+            columns.Select(column => column.ActualWidth).ToArray(), index, Mouse.GetPosition(grid).X, GetResizeGrip(grip),(bool)grid.GetValue(ManualWidthsProperty));
     }
 
     private static void Start(object sender, DragStartedEventArgs e)
@@ -199,6 +195,7 @@ public static class TableLayout
 
         if (!drag.Changed)
         {
+            drag.Grid.SetValue(ManualWidthsProperty,true);
             // Pin the measured widths before resizing so the grid cannot redistribute its star columns.
             for (var index = 0; index < drag.Columns.Length; index++)
                 drag.Columns[index].Width = new DataGridLength(drag.Widths[index]);
@@ -211,11 +208,12 @@ public static class TableLayout
     {
         for (var index = 0; index < drag.Columns.Length; index++)
             drag.Columns[index].Width = drag.Original[index];
+        drag.Grid.SetValue(ManualWidthsProperty,drag.WasManual);
         drag.Changed = false;
     }
 
     private sealed record Drag(DataGrid Grid, DataGridColumn[] Columns, DataGridLength[] Original,
-        double[] Widths, int Index, double StartX, ColumnResizeEdge Edge)
+        double[] Widths, int Index, double StartX, ColumnResizeEdge Edge,bool WasManual)
     {
         public bool Changed { get; set; }
         public double WidthChange(double pointerX) => Edge == ColumnResizeEdge.Leading ? StartX - pointerX : pointerX - StartX;

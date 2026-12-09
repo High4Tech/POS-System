@@ -11,6 +11,7 @@ namespace SupermarketPos.Infrastructure.Business;
 
 public sealed partial class ReturnsService(PosDbContext db, IUnitOfWork work, IAuthService auth)
 {
+    public Task<SupermarketPos.Application.Dtos.BusinessStatement> ReceiptAsync(int id,CancellationToken ct=default)=>new BusinessReports(db,auth).ReturnReceiptAsync(id,ct);
     public async Task<IReadOnlyList<SaleReturn>> HistoryAsync(int saleId, CancellationToken ct = default) =>
         await db.SaleReturns.AsNoTracking().Where(r => r.SaleId == saleId).OrderByDescending(r => r.Id).ToListAsync(ct);
 

@@ -90,7 +90,7 @@ Highlights:
 
 ## Tech stack
 
-- **C# / .NET 8**, **WPF** + **MVVM** (CommunityToolkit.Mvvm)
+- **C# / .NET 10 LTS**, **WPF** + **MVVM** (CommunityToolkit.Mvvm); SDK version is pinned in `global.json`.
 - **Entity Framework Core 8** + **SQLite** (migrations + seed)
 - **Microsoft.Extensions.DependencyInjection** (composition root)
 - **QuestPDF** (receipts & report PDFs)
@@ -141,7 +141,7 @@ dotnet publish src/SupermarketPos.Wpf/SupermarketPos.Wpf.csproj -c Release -r wi
   -p:EnableCompressionInSingleFile=true
 ```
 
-Output: `src/SupermarketPos.Wpf/bin/Release/net8.0-windows/win-x64/publish/SupermarketPos.exe`
+Output: `src/SupermarketPos.Wpf/bin/Release/net10.0-windows/win-x64/publish/SupermarketPos.exe`
 (a self-contained, ~70 MB single file — no .NET install required on the target machine). Double-click to run.
 
 ---

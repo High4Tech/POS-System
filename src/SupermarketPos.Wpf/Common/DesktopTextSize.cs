@@ -53,6 +53,8 @@ public sealed class DesktopTextSize(PosStorage storage)
         resources["RegisterWorkspaceMinimumHeight"] = 412 + 180 * (scale - 1);
         resources["DigitalCatalogMinimumHeight"] = 330 + 170 * (scale - 1);
         resources["DigitalWorkspaceMinimumHeight"] = 538 + 282 * (scale - 1);
+        resources["DigitalCustomerPanelMinimumHeight"] = 260 + 440 * (scale - 1);
+        resources["DigitalCustomerWorkspaceMinimumHeight"] = 532 + 880 * (scale - 1);
         resources["TableLabelHeight"] = Math.Max(38d, 46 * scale);
         resources["InventoryThumbnailSize"] = 36 * scale;
         var dialogGrowth = Math.Max(0, scale - 1);

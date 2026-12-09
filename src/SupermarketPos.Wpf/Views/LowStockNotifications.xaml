@@ -3,7 +3,6 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:loc="clr-namespace:SupermarketPos.Wpf.Localization">
     <UserControl.Resources>
-        <DropShadowEffect x:Key="NotificationShadow" Color="#1D354B" BlurRadius="18" ShadowDepth="4" Direction="270" Opacity="0.21" />
         <Style x:Key="AlertCard" TargetType="Button">
             <Setter Property="Background" Value="{StaticResource SurfaceBrush}" />
             <Setter Property="Cursor" Value="Hand" />
@@ -12,15 +11,15 @@
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
                         <Border x:Name="Surface" Background="{TemplateBinding Background}" CornerRadius="12"
-                                Padding="12" Effect="{StaticResource NotificationShadow}">
+                                Padding="12" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1">
                             <ContentPresenter />
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Surface" Property="Background" Value="#FFF8FAFF" />
+                                <Setter TargetName="Surface" Property="Background" Value="#FFEBEBEB" />
                             </Trigger>
                             <Trigger Property="IsKeyboardFocused" Value="True">
-                                <Setter TargetName="Surface" Property="Background" Value="#FFF0F5FF" />
+                                <Setter TargetName="Surface" Property="Background" Value="#FFD9D9D9" />
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -34,7 +33,7 @@
             <ToggleButton.Template>
                 <ControlTemplate TargetType="ToggleButton">
                     <Border x:Name="Header" Background="{StaticResource SurfaceBrush}" CornerRadius="11"
-                            Padding="10,7" Effect="{StaticResource NotificationShadow}">
+                            Padding="10,7">
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Text="{loc:T Stock_AlertsHeading}" FontWeight="SemiBold" VerticalAlignment="Center" />
                             <Border Background="#FFEEF2F7" CornerRadius="8" Padding="6,2" Margin="7,0,0,0">
@@ -52,18 +51,17 @@
                             <Setter TargetName="Chevron" Property="RenderTransform"><Setter.Value><RotateTransform Angle="0" /></Setter.Value></Setter>
                         </Trigger>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Header" Property="Background" Value="#FFF8FAFF" />
+                            <Setter TargetName="Header" Property="Background" Value="#FFEBEBEB" />
                         </Trigger>
                         <Trigger Property="IsKeyboardFocused" Value="True">
-                            <Setter TargetName="Header" Property="Background" Value="#FFF0F5FF" />
+                            <Setter TargetName="Header" Property="Background" Value="#FFD9D9D9" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
             </ToggleButton.Template>
         </ToggleButton>
 
-        <Border Width="350" CornerRadius="14" Background="#FFE7EEF7" BorderBrush="#FFCFD9E6" BorderThickness="1"
-                Effect="{StaticResource NotificationShadow}" Padding="10,8,10,10"
+        <Border Width="350" CornerRadius="14" Background="#FFE7EEF7" BorderBrush="#FFCFD9E6" BorderThickness="1" Padding="10,8,10,10"
                 Visibility="{Binding ShowAlertCards, Converter={StaticResource BoolToVis}}">
             <StackPanel>
                 <ScrollViewer MaxHeight="260" Padding="7,5,7,2" Margin="-5,0,-5,0"

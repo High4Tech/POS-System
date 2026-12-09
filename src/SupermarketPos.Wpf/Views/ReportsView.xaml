@@ -173,5 +173,5 @@
             </Border>
         </DockPanel>
     </Grid>
-    </TabItem><TabItem x:Name="DigitalHistoryTab" Header="{loc:T Service_History}" Visibility="Collapsed"><ContentControl x:Name="DigitalHistory"/></TabItem><TabItem x:Name="DigitalReportTab" Header="{loc:T Service_Reports}" Visibility="Collapsed"><ContentControl x:Name="DigitalReport"/></TabItem></TabControl>
+    </TabItem><TabItem x:Name="DigitalHistoryTab" Header="{loc:T Service_History}" Visibility="Collapsed"><ContentControl x:Name="DigitalHistory"/></TabItem><TabItem x:Name="DigitalReportTab" Header="{loc:T Service_Reports}" Visibility="Collapsed"><ContentControl x:Name="DigitalReport"/></TabItem><TabItem Header="{loc:T Statement_Business}" Visibility="{Binding ShowMargin,Converter={StaticResource BoolToVis}}"><ContentControl Content="{Binding BusinessReportsContent}"/></TabItem></TabControl>
 </UserControl>

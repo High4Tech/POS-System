@@ -23,6 +23,9 @@ public sealed partial class ReportsViewModel : ObservableObject
     private readonly InvoiceMarginService _margin;
     private readonly SaleHistory _history;
     private readonly ITradeLedger _ledger;
+    private readonly BusinessReports _businessReports;
+    private FrameworkElement? _businessReportsContent;
+    public FrameworkElement BusinessReportsContent=>_businessReportsContent??=BusinessReportPanel.Create(_businessReports,_storage);
     private readonly SupermarketPos.Infrastructure.Business.ReturnsService _returns;
     [ObservableProperty] private string? _returnSummary;
     private readonly SemaphoreSlim _historyGate = new(1,1);
@@ -35,7 +38,7 @@ public sealed partial class ReportsViewModel : ObservableObject
 
     public ReportsViewModel(IReportService reports, ReceiptPreviewDialog receipts, IReportPdfService reportPdf,
                             PosStorage storage, BulkRecordService records, IAuthService auth, ReturnsService returns, InvoiceMarginService margin,
-                            SaleHistory history, ITradeLedger ledger)
+                            SaleHistory history, ITradeLedger ledger,BusinessReports businessReports)
     {
         _reports = reports;
         _receipts = receipts;
@@ -47,6 +50,7 @@ public sealed partial class ReportsViewModel : ObservableObject
         _margin = margin;
         _history = history;
         _ledger = ledger;
+        _businessReports=businessReports;
         SelectedDay = DateTime.Today;
         HistoryFrom = DateTime.Today.AddDays(-7);
         HistoryTo = DateTime.Today;
@@ -194,7 +198,7 @@ public sealed partial class ReportsViewModel : ObservableObject
            System.Windows.Application.Current.MainWindow?.DataContext is MainViewModel { IsReadOnly:true }) return;
         try
         {
-            await ReturnInvoicePanel.ShowAsync(_returns,row.Sale);
+            await ReturnInvoicePanel.ShowAsync(_returns,row.Sale,_storage);
             await LoadHistoryAsync();
         }
         catch(Exception) { HistoryError=LocalizationManager.Instance["Trade_ReturnInvalid"]; }

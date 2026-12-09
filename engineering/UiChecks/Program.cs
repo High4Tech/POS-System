@@ -58,6 +58,12 @@ internal static partial class Program
             // Check actual WPF two-way bindings, including init-only profile properties.
             var profile=new SupermarketPos.Domain.Business.BusinessProfile();var form=new BusinessForm();var input=form.Text("Settings_StoreName",profile,nameof(profile.StoreName));input.Text="Bound shop";input.GetBindingExpression(TextBox.TextProperty)!.UpdateSource();Assert(profile.StoreName=="Bound shop","Business fields bind to the saved profile");
             var screenshots=Directory.CreateDirectory(Path.Combine(root,"screens")).FullName;
+            if(args.Contains("--main-usability"))
+            {
+                Wait(MainUsabilityChecks(sp,screenshots),TimeSpan.FromMinutes(5));
+                Wait(scope.DisposeAsync().AsTask());Wait(provider.DisposeAsync().AsTask());
+                Console.WriteLine($"PASS: {_checks} neutral-theme/table/report assertions.");app.Shutdown();return 0;
+            }
             if(args.Contains("--main-recovery"))
             {
                 Wait(MainRecoveryChecks(sp,screenshots),TimeSpan.FromMinutes(4));
@@ -233,7 +239,11 @@ internal static partial class Program
         ((TextBox)Form().Fields["Strn"]).Text="1234567890123";Pump();Assert(((Button)window.FindName("NextButton")).IsEnabled,"Correct dummy tax identifiers accepted locally");
         Draw(1);((TextBox)Form().Fields["LicenseKey"]).Text="dummy";ClickNext();Assert(vm.Step==1&&!((Button)window.FindName("NextButton")).IsEnabled,"Dummy license is never accepted as a valid key");
         ((TextBox)Form().Fields["LicenseKey"]).Text="";Pump();Assert(((Button)window.FindName("NextButton")).IsEnabled,"Development build may continue honestly without activation");
-        window.WindowState=WindowState.Maximized;Pump();Assert(window.ActualWidth>=SystemParameters.WorkArea.Width-4&&window.ActualHeight>=SystemParameters.WorkArea.Height-4,"Setup maximizes to the entire desktop work area");
+        window.WindowState=WindowState.Maximized;
+        // Let Windows deliver the native resize before checking WPF's measured bounds.
+        Wait(Task.Delay(150));window.UpdateLayout();Pump();
+        Capture(window,Path.Combine(screenshots,"onboarding-maximized.png"));
+        AssertMaximizedToMonitor(window);
         CheckWindow(window,"onboarding-maximized");window.Close();Pump();
     }
     private static async Task InvoiceActionChecks(IServiceProvider sp,PosStorage storage,string root,string screens)

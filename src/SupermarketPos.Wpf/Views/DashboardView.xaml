@@ -6,15 +6,13 @@
              xmlns:views="clr-namespace:SupermarketPos.Wpf.Views"
              Background="{StaticResource BgBrush}">
     <UserControl.Resources>
-        <DropShadowEffect x:Key="MetricShadow" Color="#183149" BlurRadius="15"
-                          ShadowDepth="3" Direction="270" Opacity="0.15" />
         <Style x:Key="MetricCard" TargetType="Border">
             <Setter Property="CornerRadius" Value="15" />
             <Setter Property="Padding" Value="20,16" />
             <Setter Property="Margin" Value="6,0,6,12" />
             <Setter Property="MinHeight" Value="126" />
             <Setter Property="Background" Value="{StaticResource SurfaceBrush}" />
-            <Setter Property="Effect" Value="{StaticResource MetricShadow}" />
+            <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}" /><Setter Property="BorderThickness" Value="1" />
         </Style>
         <Style x:Key="MetricLabel" TargetType="TextBlock">
             <Setter Property="Foreground" Value="{StaticResource MutedBrush}" />
@@ -23,7 +21,7 @@
             <Setter Property="TextWrapping" Value="Wrap" />
         </Style>
         <Style x:Key="MetricValue" TargetType="TextBlock">
-            <Setter Property="Foreground" Value="#FF102D40" />
+            <Setter Property="Foreground" Value="#FF202020" />
             <Setter Property="FontSize" Value="{DynamicResource TextSize32}" />
             <Setter Property="FontWeight" Value="Bold" />
             <Setter Property="Margin" Value="0,8,0,0" />
@@ -103,7 +101,7 @@
                         </Viewbox>
                     </StackPanel>
                 </Border>
-                <Border Style="{StaticResource MetricCard}" Background="#FF132B3C" Visibility="{Binding ShowProfit, Converter={StaticResource BoolToVis}}">
+                <Border Style="{StaticResource MetricCard}" Background="#FF333333" Visibility="{Binding ShowProfit, Converter={StaticResource BoolToVis}}">
                     <StackPanel VerticalAlignment="Center">
                         <TextBlock Text="{loc:T Dash_GrossProfit}" Style="{StaticResource MetricLabel}" Foreground="White" />
                         <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left">
@@ -126,15 +124,15 @@
                             <TextBlock Text="{Binding ProductsText}" Style="{StaticResource MetricValue}" Foreground="White" />
                         </StackPanel>
                     </Border>
-                    <Border Style="{StaticResource MetricCard}" Background="#FFDDECE7">
+                    <Border Style="{StaticResource MetricCard}" Background="#FFEBEBEB">
                         <StackPanel VerticalAlignment="Center">
-                            <TextBlock Text="{loc:T Dash_Categories}" Style="{StaticResource MetricLabel}" Foreground="#FF284C43" />
+                            <TextBlock Text="{loc:T Dash_Categories}" Style="{StaticResource MetricLabel}" Foreground="#FF333333" />
                             <TextBlock Text="{Binding CategoriesText}" Style="{StaticResource MetricValue}" />
                         </StackPanel>
                     </Border>
-                    <Border Style="{StaticResource MetricCard}" Background="#FFF2E2E4">
+                    <Border Style="{StaticResource MetricCard}" Background="#FFEBEBEB">
                         <StackPanel VerticalAlignment="Center">
-                            <TextBlock Text="{loc:T Dash_LowStock}" Style="{StaticResource MetricLabel}" Foreground="#FF684049" />
+                            <TextBlock Text="{loc:T Dash_LowStock}" Style="{StaticResource MetricLabel}" Foreground="#FF333333" />
                             <TextBlock Text="{Binding LowStockText}" Style="{StaticResource MetricValue}" />
                         </StackPanel>
                     </Border>

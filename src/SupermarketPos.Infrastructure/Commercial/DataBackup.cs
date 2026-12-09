@@ -1,5 +1,6 @@
 using System.IO.Compression;
 using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
 
 namespace SupermarketPos.Infrastructure.Commercial;
 
@@ -67,9 +68,12 @@ public static class DataBackup
         using (var check = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource=Path.Combine(stage,"pos.db"), Mode=SqliteOpenMode.ReadOnly, Pooling=false }.ToString()))
         {
             await check.OpenAsync(ct);
-            using var cmd=check.CreateCommand();cmd.CommandText="SELECT MAX(MigrationId) FROM __EFMigrationsHistory";
-            var last=await cmd.ExecuteScalarAsync(ct) as string;
-            if (last is null || string.CompareOrdinal(last, Persistence.Migrations.RetailFinancialCompletion.MigrationId)>0) throw new CommercialException("Storage_IncompatibleBackup");
+            await using var model=new Persistence.PosDbContext(new DbContextOptionsBuilder<Persistence.PosDbContext>().UseSqlite(check).Options);
+            var known=model.Database.GetMigrations().ToHashSet(StringComparer.Ordinal);
+            using var cmd=check.CreateCommand();cmd.CommandText="SELECT MigrationId FROM __EFMigrationsHistory";
+            using var rows=await cmd.ExecuteReaderAsync(ct);var any=false;
+            while(await rows.ReadAsync(ct)){any=true;if(!known.Contains(rows.GetString(0)))throw new CommercialException("Storage_IncompatibleBackup");}
+            if(!any)throw new CommercialException("Storage_IncompatibleBackup");
         }
         store.Write("pending-restore", stage);
     }

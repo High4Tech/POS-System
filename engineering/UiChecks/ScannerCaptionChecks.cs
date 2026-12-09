@@ -64,6 +64,20 @@ internal static partial class Program
             Assert((info.States[button]&0x18000)==0&&info.Rects[button].Right>info.Rects[button].Left&&info.Rects[button].Bottom>info.Rects[button].Top,
                 $"Native caption button {button} is visible on first render");
     }
+
+    private static void AssertMaximizedToMonitor(Window window)
+    {
+        var handle=new WindowInteropHelper(window).Handle;
+        var monitor=new CaptionMonitor{Size=Marshal.SizeOf<CaptionMonitor>()};
+        if(!CaptionGetMonitorInfo(CaptionMonitorFromWindow(handle,2),ref monitor)||!CaptionGetWindowRect(handle,out var bounds))throw new Exception("Cannot measure the maximized window's monitor");
+        // Native pixels avoid comparing a secondary monitor's WPF units with the primary work area.
+        Assert(window.WindowState==WindowState.Maximized&&bounds.Left<=monitor.Work.Left+4&&bounds.Top<=monitor.Work.Top+4&&bounds.Right>=monitor.Work.Right-4&&bounds.Bottom>=monitor.Work.Bottom-4,
+            $"Setup maximizes to its monitor work area: window={bounds.Left},{bounds.Top},{bounds.Right},{bounds.Bottom}; work={monitor.Work.Left},{monitor.Work.Top},{monitor.Work.Right},{monitor.Work.Bottom}");
+    }
+    [StructLayout(LayoutKind.Sequential)]private struct CaptionMonitor{public int Size;public CaptionRect Bounds,Work;public uint Flags;}
+    [DllImport("user32.dll",EntryPoint="MonitorFromWindow")]private static extern IntPtr CaptionMonitorFromWindow(IntPtr window,uint flags);
+    [DllImport("user32.dll",EntryPoint="GetMonitorInfoW")][return:MarshalAs(UnmanagedType.Bool)]private static extern bool CaptionGetMonitorInfo(IntPtr monitor,ref CaptionMonitor info);
+    [DllImport("user32.dll",EntryPoint="GetWindowRect")][return:MarshalAs(UnmanagedType.Bool)]private static extern bool CaptionGetWindowRect(IntPtr window,out CaptionRect bounds);
     [StructLayout(LayoutKind.Sequential)]private struct CaptionRect{public int Left,Top,Right,Bottom;}
     [StructLayout(LayoutKind.Sequential)]private struct CaptionInfo
     {

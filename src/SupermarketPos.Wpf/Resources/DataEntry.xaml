@@ -3,17 +3,16 @@
                     xmlns:loc="clr-namespace:SupermarketPos.Wpf.Localization"
                     xmlns:layout="clr-namespace:SupermarketPos.Wpf.Common">
     <!-- PLUS POINT field proportions and neutrals, with the POS accent for interaction states. -->
-    <SolidColorBrush x:Key="FieldBorder" Color="#CBD5E1" />
-    <SolidColorBrush x:Key="FieldBorderHover" Color="#94A3B8" />
-    <SolidColorBrush x:Key="FieldText" Color="#0B2538" />
-    <SolidColorBrush x:Key="FieldMuted" Color="#64748B" />
-    <SolidColorBrush x:Key="FieldSubtle" Color="#F8FAFC" />
-    <SolidColorBrush x:Key="FieldHover" Color="#F1F5F9" />
-    <SolidColorBrush x:Key="FieldSelected" Color="#EBF3FF" />
+    <SolidColorBrush x:Key="FieldBorder" Color="#767676" />
+    <SolidColorBrush x:Key="FieldBorderHover" Color="#595959" />
+    <SolidColorBrush x:Key="FieldText" Color="#202020" />
+    <SolidColorBrush x:Key="FieldMuted" Color="#595959" />
+    <SolidColorBrush x:Key="FieldSubtle" Color="#F2F2F2" />
+    <SolidColorBrush x:Key="FieldHover" Color="#EBEBEB" />
+    <SolidColorBrush x:Key="FieldSelected" Color="#D9D9D9" />
     <SolidColorBrush x:Key="FieldError" Color="#DC2626" />
-    <SolidColorBrush x:Key="TableSeparator" Color="#E2E8F0" />
+    <SolidColorBrush x:Key="TableSeparator" Color="#B3B3B3" />
     <CornerRadius x:Key="FieldRadius">8</CornerRadius>
-    <DropShadowEffect x:Key="MenuShadow" Color="#0B2538" Opacity="0.17" BlurRadius="16" ShadowDepth="4" />
     <Style x:Key="FieldBase" TargetType="Control">
         <Setter Property="MinHeight" Value="40" />
         <Setter Property="FontSize" Value="{DynamicResource TextSize15}" />
@@ -182,7 +181,7 @@
                                IsOpen="{TemplateBinding IsDropDownOpen}" Focusable="False">
                             <Border Background="White" BorderBrush="{StaticResource TableSeparator}" BorderThickness="1"
                                     CornerRadius="{StaticResource FieldRadius}" Padding="5" Margin="0,0,8,10"
-                                    MinWidth="{TemplateBinding ActualWidth}" Effect="{StaticResource MenuShadow}">
+                                    MinWidth="{TemplateBinding ActualWidth}">
                                 <ScrollViewer MaxHeight="{TemplateBinding MaxDropDownHeight}" CanContentScroll="True"
                                               VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                                     <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Contained" />
@@ -535,14 +534,24 @@
     </Style>
 
     <Style x:Key="FormLabel" TargetType="TextBlock">
-        <Setter Property="Foreground" Value="#314354" />
+        <Setter Property="Foreground" Value="#333333" />
         <Setter Property="FontSize" Value="{DynamicResource TextSize14}" />
         <Setter Property="FontWeight" Value="Medium" />
         <Setter Property="TextWrapping" Value="Wrap" />
     </Style>
 
+    <Style TargetType="TabControl">
+        <Setter Property="Background" Value="{StaticResource SurfaceBrush}"/>
+        <Setter Property="ItemsPanel"><Setter.Value><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></Setter.Value></Setter>
+        <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="TabControl">
+            <DockPanel><ItemsPresenter DockPanel.Dock="Top"/><Border Background="{TemplateBinding Background}" BorderBrush="{StaticResource TableSeparator}" BorderThickness="1" CornerRadius="8" Padding="8"><ContentPresenter x:Name="PART_SelectedContentHost" ContentSource="SelectedContent" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"/></Border></DockPanel>
+        </ControlTemplate></Setter.Value></Setter>
+    </Style>
     <Style TargetType="TabItem">
         <Setter Property="Foreground" Value="{StaticResource FieldText}" />
+        <Setter Property="FontSize" Value="{DynamicResource TextSize15}"/>
+        <Setter Property="FontFamily" Value="{DynamicResource UiFont}"/>
+        <Setter Property="HeaderTemplate"><Setter.Value><DataTemplate><TextBlock Text="{Binding}" Foreground="{Binding Foreground,RelativeSource={RelativeSource AncestorType=TabItem}}" FontFamily="{DynamicResource UiFont}" FontSize="{Binding FontSize,RelativeSource={RelativeSource AncestorType=TabItem}}" TextWrapping="Wrap"/></DataTemplate></Setter.Value></Setter>
         <Setter Property="Padding" Value="14,8" />
         <Setter Property="Margin" Value="0,0,6,4" />
         <Setter Property="FocusVisualStyle" Value="{x:Null}" />
@@ -558,8 +567,9 @@
                             <Setter TargetName="Tab" Property="Background" Value="{StaticResource FieldHover}" />
                         </Trigger>
                         <Trigger Property="IsSelected" Value="True">
-                            <Setter TargetName="Tab" Property="Background" Value="{StaticResource FieldSelected}" />
-                            <Setter TargetName="Tab" Property="BorderBrush" Value="{StaticResource FieldBorder}" />
+                            <Setter TargetName="Tab" Property="Background" Value="{DynamicResource AccentBrush}" />
+                            <Setter TargetName="Tab" Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+                            <Setter Property="Foreground" Value="White"/>
                         </Trigger>
                         <Trigger Property="IsKeyboardFocused" Value="True">
                             <Setter TargetName="Tab" Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
@@ -573,7 +583,78 @@
         </Setter>
     </Style>
 
+    <Style TargetType="ToolTip">
+        <Setter Property="Background" Value="{StaticResource SurfaceBrush}"/>
+        <Setter Property="Foreground" Value="{StaticResource FieldText}"/>
+        <Setter Property="FontFamily" Value="{DynamicResource UiFont}"/>
+        <Setter Property="FontSize" Value="{DynamicResource TextSize14}"/>
+        <Setter Property="MaxWidth" Value="480"/>
+        <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ToolTip"><Border Background="{TemplateBinding Background}" BorderBrush="{StaticResource FieldBorder}" BorderThickness="1" CornerRadius="6" Padding="10,7"><ContentPresenter><ContentPresenter.Resources><Style TargetType="TextBlock"><Setter Property="Foreground" Value="{StaticResource FieldText}"/><Setter Property="FontFamily" Value="{DynamicResource UiFont}"/><Setter Property="FontSize" Value="{DynamicResource TextSize14}"/><Setter Property="TextWrapping" Value="Wrap"/></Style></ContentPresenter.Resources></ContentPresenter></Border></ControlTemplate></Setter.Value></Setter>
+    </Style>
+    <Style TargetType="ListBox">
+        <Setter Property="Background" Value="{StaticResource SurfaceBrush}"/>
+        <Setter Property="Foreground" Value="{StaticResource FieldText}"/>
+        <Setter Property="BorderBrush" Value="{StaticResource FieldBorder}"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="FontSize" Value="{DynamicResource TextSize15}"/>
+        <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled"/>
+    </Style>
+    <Style TargetType="ListBoxItem">
+        <Setter Property="Foreground" Value="{StaticResource FieldText}"/>
+        <Setter Property="Padding" Value="8,6"/>
+        <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+        <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ListBoxItem"><Border x:Name="Option" Background="Transparent" BorderBrush="Transparent" BorderThickness="1" CornerRadius="6" Padding="{TemplateBinding Padding}"><ContentPresenter/></Border><ControlTemplate.Triggers>
+            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Option" Property="Background" Value="{StaticResource FieldHover}"/></Trigger>
+            <Trigger Property="IsSelected" Value="True"><Setter TargetName="Option" Property="Background" Value="{StaticResource FieldSelected}"/><Setter TargetName="Option" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/></Trigger>
+            <Trigger Property="IsKeyboardFocusWithin" Value="True"><Setter TargetName="Option" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/></Trigger>
+        </ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter>
+    </Style>
+    <Style TargetType="ContextMenu">
+        <Setter Property="Background" Value="{StaticResource SurfaceBrush}"/>
+        <Setter Property="Foreground" Value="{StaticResource FieldText}"/>
+        <Setter Property="FontFamily" Value="{DynamicResource UiFont}"/>
+        <Setter Property="FontSize" Value="{DynamicResource TextSize15}"/>
+        <Setter Property="HasDropShadow" Value="False"/>
+        <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ContextMenu">
+            <Border Background="{TemplateBinding Background}" BorderBrush="{StaticResource FieldBorder}" BorderThickness="1" CornerRadius="8" Padding="5">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" MaxHeight="480">
+                    <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Cycle"/>
+                </ScrollViewer>
+            </Border>
+        </ControlTemplate></Setter.Value></Setter>
+    </Style>
+    <Style TargetType="MenuItem">
+        <Setter Property="Foreground" Value="{StaticResource FieldText}"/>
+        <Setter Property="FontFamily" Value="{DynamicResource UiFont}"/>
+        <Setter Property="FontSize" Value="{DynamicResource TextSize15}"/>
+        <Setter Property="Padding" Value="10,8"/>
+        <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="MenuItem">
+            <Border x:Name="Item" Background="Transparent" BorderBrush="Transparent" BorderThickness="1" CornerRadius="5" Padding="{TemplateBinding Padding}">
+                <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="22"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="16"/></Grid.ColumnDefinitions>
+                    <ContentPresenter ContentSource="Icon" VerticalAlignment="Center"/>
+                    <TextBlock x:Name="CheckMark" Text="✓" Visibility="Collapsed" FontWeight="Bold" VerticalAlignment="Center"/>
+                    <ContentPresenter Grid.Column="1" ContentSource="Header" RecognizesAccessKey="True" VerticalAlignment="Center"/>
+                    <TextBlock Grid.Column="2" Text="{TemplateBinding InputGestureText}" Foreground="{StaticResource FieldMuted}" Margin="20,0,4,0" VerticalAlignment="Center"/>
+                    <TextBlock x:Name="Arrow" Grid.Column="3" Text="›" Visibility="Collapsed" VerticalAlignment="Center"/>
+                    <Popup x:Name="PART_Popup" Grid.Column="3" Placement="Right" IsOpen="{TemplateBinding IsSubmenuOpen}" Focusable="False">
+                        <Border Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource FieldBorder}" BorderThickness="1" CornerRadius="8" Padding="5">
+                            <ScrollViewer VerticalScrollBarVisibility="Auto" MaxHeight="480"><ItemsPresenter KeyboardNavigation.DirectionalNavigation="Cycle"/></ScrollViewer>
+                        </Border>
+                    </Popup>
+                </Grid>
+            </Border>
+            <ControlTemplate.Triggers>
+                <Trigger Property="IsHighlighted" Value="True"><Setter TargetName="Item" Property="Background" Value="{StaticResource FieldSelected}"/><Setter TargetName="Item" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/></Trigger>
+                <Trigger Property="IsSubmenuOpen" Value="True"><Setter TargetName="Item" Property="Background" Value="{StaticResource FieldSelected}"/><Setter TargetName="Item" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/></Trigger>
+                <Trigger Property="HasItems" Value="True"><Setter TargetName="Arrow" Property="Visibility" Value="Visible"/></Trigger>
+                <Trigger Property="IsChecked" Value="True"><Setter TargetName="CheckMark" Property="Visibility" Value="Visible"/></Trigger>
+                <Trigger Property="FlowDirection" Value="RightToLeft"><Setter TargetName="PART_Popup" Property="Placement" Value="Left"/><Setter TargetName="Arrow" Property="Text" Value="‹"/></Trigger>
+                <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Item" Property="Opacity" Value="0.5"/></Trigger>
+            </ControlTemplate.Triggers>
+        </ControlTemplate></Setter.Value></Setter>
+    </Style>
     <Style TargetType="DataGrid">
+        <Setter Property="layout:TableLayout.Managed" Value="True" />
         <Setter Property="Background" Value="White" />
         <Setter Property="Foreground" Value="{StaticResource FieldText}" />
         <Setter Property="BorderBrush" Value="{StaticResource TableSeparator}" />
@@ -587,7 +668,7 @@
         <Setter Property="VirtualizingPanel.VirtualizationMode" Value="Recycling" />
         <Setter Property="HeadersVisibility" Value="Column" />
         <Setter Property="MinColumnWidth" Value="36" />
-        <Setter Property="ColumnHeaderHeight" Value="{DynamicResource TableRowHeight}" />
+        <Setter Property="ColumnHeaderHeight" Value="NaN" />
         <Setter Property="RowHeight" Value="NaN" />
         <Setter Property="MinRowHeight" Value="{DynamicResource TableRowHeight}" />
         <Setter Property="FontSize" Value="{DynamicResource TableTextSize}" />
@@ -595,6 +676,7 @@
     </Style>
 
     <Style x:Key="TableValue" TargetType="TextBlock">
+        <Setter Property="FontFamily" Value="{Binding Text,RelativeSource={RelativeSource Self},Converter={StaticResource ProductTextFont}}"/>
         <Setter Property="FontSize" Value="{DynamicResource TableTextSize}" />
         <Setter Property="TextTrimming" Value="None" />
         <Setter Property="TextWrapping" Value="Wrap" />
@@ -611,7 +693,8 @@
         <Setter Property="FontFamily" Value="{DynamicResource MonoFont}" />
         <Setter Property="FontSize" Value="{DynamicResource TableSecondaryTextSize}" />
         <Setter Property="FontWeight" Value="SemiBold" />
-        <Setter Property="TextAlignment" Value="Right" />
+        <Setter Property="TextAlignment" Value="Left" />
+        <Setter Property="layout:TableLayout.Money" Value="True" />
     </Style>
 
     <Style TargetType="DataGridRow">
@@ -648,7 +731,7 @@
 
     <Style TargetType="DataGridColumnHeader">
         <Setter Property="Background" Value="{StaticResource FieldSubtle}" />
-        <Setter Property="Foreground" Value="#314354" />
+        <Setter Property="Foreground" Value="#333333" />
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="FontSize" Value="{DynamicResource TableHeadingTextSize}" />
         <Setter Property="MinHeight" Value="42" />
@@ -664,8 +747,8 @@
         <Setter Property="ContentTemplate">
             <Setter.Value>
                 <DataTemplate>
-                    <TextBlock Text="{Binding}" TextWrapping="Wrap" TextTrimming="CharacterEllipsis"
-                               ToolTip="{Binding}" Foreground="#314354" FontSize="{DynamicResource TableHeadingTextSize}" FontWeight="SemiBold" />
+                    <TextBlock Text="{Binding}" TextWrapping="Wrap" TextTrimming="None"
+                               ToolTip="{Binding}" Foreground="#333333" FontSize="{DynamicResource TableHeadingTextSize}" FontWeight="SemiBold" />
                 </DataTemplate>
             </Setter.Value>
         </Setter>

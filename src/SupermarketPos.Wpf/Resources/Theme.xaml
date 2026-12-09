@@ -28,6 +28,8 @@
     <sys:Double x:Key="RegisterCartMinimumHeight">200</sys:Double>
     <sys:Double x:Key="RegisterCatalogMinimumHeight">200</sys:Double>
     <sys:Double x:Key="RegisterWorkspaceMinimumHeight">412</sys:Double>
+    <sys:Double x:Key="DigitalCustomerPanelMinimumHeight">260</sys:Double>
+    <sys:Double x:Key="DigitalCustomerWorkspaceMinimumHeight">532</sys:Double>
     <sys:Double x:Key="TableLabelHeight">46</sys:Double>
     <sys:Double x:Key="InventoryThumbnailSize">36</sys:Double>
     <sys:Double x:Key="ProductDialogWidth">836</sys:Double>
@@ -48,18 +50,18 @@
     <sys:Double x:Key="RegisterTileIconSize">20</sys:Double>
     <sys:Double x:Key="ProductTileInitialsSize">28</sys:Double>
 
-    <!-- ============ Palette: Modern, vibrant POS (light) ============ -->
-    <Color x:Key="BgColor">#FFF1F5F9</Color>        <!-- app canvas: light slate -->
+    <!-- ============ Palette: neutral surfaces with blue interaction states ============ -->
+    <Color x:Key="BgColor">#FFF2F2F2</Color>        <!-- app canvas: light slate -->
     <Color x:Key="SurfaceColor">#FFFFFFFF</Color>    <!-- cards: white -->
-    <Color x:Key="Surface2Color">#FFEEF2F7</Color>   <!-- inputs / subtle fills -->
-    <Color x:Key="BorderColor">#FFE2E8F0</Color>
-    <Color x:Key="TextColor">#FF0F172A</Color>       <!-- dark slate -->
-    <Color x:Key="MutedColor">#FF64748B</Color>      <!-- slate gray -->
-    <Color x:Key="AccentColor">#FF2563EB</Color>     <!-- vivid blue (brand) -->
-    <Color x:Key="SuccessColor">#FF15803D</Color>    <!-- green: cash / complete -->
-    <Color x:Key="InfoColor">#FF0369A1</Color>       <!-- blue: card -->
+    <Color x:Key="Surface2Color">#FFEBEBEB</Color>   <!-- inputs / subtle fills -->
+    <Color x:Key="BorderColor">#FFB3B3B3</Color>
+    <Color x:Key="TextColor">#FF202020</Color>       <!-- dark slate -->
+    <Color x:Key="MutedColor">#FF595959</Color>      <!-- slate gray -->
+    <Color x:Key="AccentColor">#FF1D4ED8</Color>     <!-- blue interaction accent; readable on grey surfaces -->
+    <Color x:Key="SuccessColor">#FF404040</Color>    <!-- green: cash / complete -->
+    <Color x:Key="InfoColor">#FF404040</Color>       <!-- blue: card -->
     <Color x:Key="DangerColor">#FFB91C1C</Color>     <!-- red -->
-    <Color x:Key="WarnColor">#FFF59E0B</Color>       <!-- amber: low stock -->
+    <Color x:Key="WarnColor">#FF805800</Color>       <!-- amber: low stock -->
 
     <SolidColorBrush x:Key="BgBrush" Color="{StaticResource BgColor}" />
     <SolidColorBrush x:Key="SurfaceBrush" Color="{StaticResource SurfaceColor}" />
@@ -75,11 +77,8 @@
     <SolidColorBrush x:Key="StopBrush" Color="#FFB91C1C" />
     <SolidColorBrush x:Key="WarnBrush" Color="{StaticResource WarnColor}" />
 
-    <!-- Brand gradient for the sidebar / hero accents -->
-    <LinearGradientBrush x:Key="BrandGradient" StartPoint="0,0" EndPoint="1,1">
-        <GradientStop Color="#FF2563EB" Offset="0" />
-        <GradientStop Color="#FF1D4ED8" Offset="1" />
-    </LinearGradientBrush>
+    <!-- Neutral navigation / metric emphasis; retain the resource key for existing callers. -->
+    <SolidColorBrush x:Key="BrandGradient" Color="#333333" />
 
     <FontFamily x:Key="MonoFont">Consolas</FontFamily>
     <FontFamily x:Key="UiFont">Segoe UI</FontFamily>
@@ -120,9 +119,9 @@
     </Style>
 
     <!-- ============ Buttons ============ -->
-    <SolidColorBrush x:Key="ButtonDisabledBackground" Color="#E2E8F0" />
-    <SolidColorBrush x:Key="ButtonDisabledForeground" Color="#475569" />
-    <SolidColorBrush x:Key="ButtonBorder" Color="#7C8CA1" />
+    <SolidColorBrush x:Key="ButtonDisabledBackground" Color="#E5E5E5" />
+    <SolidColorBrush x:Key="ButtonDisabledForeground" Color="#595959" />
+    <SolidColorBrush x:Key="ButtonBorder" Color="#767676" />
     <Style x:Key="ButtonFocus" TargetType="Control">
         <Setter Property="Template"><Setter.Value>
             <ControlTemplate TargetType="Control">
@@ -247,8 +246,8 @@
         <Setter Property="FontSize" Value="{DynamicResource TextSize15}"/>
         <Setter Property="Cursor" Value="Hand"/>
         <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
-            <Border x:Name="Card" Background="{TemplateBinding Background}" CornerRadius="12" Padding="12"><ContentPresenter/></Border>
-            <ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Card" Property="Effect"><Setter.Value><DropShadowEffect Color="#14273B" BlurRadius="14" ShadowDepth="3" Opacity="0.23"/></Setter.Value></Setter></Trigger></ControlTemplate.Triggers>
+            <Border x:Name="Card" Background="{TemplateBinding Background}" BorderBrush="Transparent" BorderThickness="1" CornerRadius="12" Padding="12"><ContentPresenter/></Border>
+            <ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Card" Property="Background" Value="#D9D9D9"/></Trigger></ControlTemplate.Triggers>
         </ControlTemplate></Setter.Value></Setter>
     </Style>
     <Style x:Key="DialogFit" TargetType="Viewbox">
@@ -272,7 +271,7 @@
 
     <!-- Content supplies initials. Tag supplies the decoded photo. -->
     <Style x:Key="CatalogThumbnail" TargetType="ContentControl">
-        <Setter Property="Foreground" Value="White" />
+        <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
         <Setter Property="FontWeight" Value="Bold" />
         <Setter Property="Focusable" Value="False" />
         <Setter Property="Template">
@@ -293,7 +292,7 @@
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="Tag" Value="{x:Null}">
-                            <Setter TargetName="ThumbnailFrame" Property="Background" Value="{Binding Background, RelativeSource={RelativeSource TemplatedParent}}" />
+                            <Setter TargetName="ThumbnailFrame" Property="Background" Value="{StaticResource Surface2Brush}" />
                             <Setter TargetName="Photo" Property="Visibility" Value="Collapsed" />
                             <Setter TargetName="Initials" Property="Visibility" Value="Visible" />
                         </Trigger>
@@ -316,7 +315,7 @@
     <SolidColorBrush x:Key="Cat0" Color="#FFEF4444" />  <!-- red -->
     <SolidColorBrush x:Key="Cat1" Color="#FF8B5CF6" />  <!-- violet -->
     <SolidColorBrush x:Key="Cat2" Color="#FFEC4899" />  <!-- pink -->
-    <SolidColorBrush x:Key="Cat3" Color="#FFF59E0B" />  <!-- amber -->
+    <SolidColorBrush x:Key="Cat3" Color="#FF805800" />  <!-- amber -->
     <SolidColorBrush x:Key="Cat4" Color="#FF10B981" />  <!-- emerald -->
     <SolidColorBrush x:Key="Cat5" Color="#FF3B82F6" />  <!-- blue -->
     <SolidColorBrush x:Key="Cat6" Color="#FF14B8A6" />  <!-- teal -->
@@ -340,7 +339,7 @@
         <Setter Property="Background" Value="Transparent"/><Setter Property="ToolTip" Value="{loc:T Layout_ResizeHint}"/>
         <Setter Property="AutomationProperties.Name" Value="{loc:T Layout_ResizeHeight}"/>
         <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="GridSplitter">
-            <Grid Background="{TemplateBinding Background}"><Border x:Name="grip" Width="72" Height="3" CornerRadius="1.5" Background="{StaticResource BorderBrush}"/></Grid>
+            <Grid Background="{TemplateBinding Background}"><Border x:Name="grip" Width="72" Height="3" CornerRadius="1.5" Background="{StaticResource ButtonBorder}"/></Grid>
             <ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="grip" Property="Background" Value="{StaticResource AccentBrush}"/></Trigger><Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="grip" Property="Background" Value="{StaticResource AccentBrush}"/></Trigger></ControlTemplate.Triggers>
         </ControlTemplate></Setter.Value></Setter>
     </Style>

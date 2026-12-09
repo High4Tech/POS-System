@@ -46,6 +46,11 @@ public sealed class CommercialStorageTests
             Assert.Equal("",protectedStore.Read("pending-restore"));Assert.Contains(Directory.GetFiles(Path.Combine(root,"Backups")),s=>Path.GetFileName(s).StartsWith("Before-restore-"));
             var malicious=Path.Combine(root,"evil.zip");using(var zip=ZipFile.Open(malicious,ZipArchiveMode.Create))using(var writer=new StreamWriter(zip.CreateEntry("../escape.txt").Open()))writer.Write("escape");
             await Assert.ThrowsAsync<CommercialException>(()=>DataBackup.StageRestoreAsync(malicious,root,protectedStore));Assert.False(File.Exists(Path.Combine(Path.GetDirectoryName(root)!,"escape.txt")));
+            using(var provider=Provider(root))using(var scope=provider.CreateScope())
+                await scope.ServiceProvider.GetRequiredService<PosDbContext>().Database.ExecuteSqlRawAsync("INSERT INTO __EFMigrationsHistory (MigrationId, ProductVersion) VALUES ('99999999999999_UnknownFutureSchema','99.0.0')");
+            var future=await DataBackup.CreateAsync(root,Path.Combine(root,"future.zip"));
+            var unsupported=await Assert.ThrowsAsync<CommercialException>(()=>DataBackup.StageRestoreAsync(future,root,protectedStore));
+            Assert.Equal("Storage_IncompatibleBackup",unsupported.Message);Assert.Equal("",protectedStore.Read("pending-restore"));
         }
         finally{Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();Directory.Delete(root,true);}
     }

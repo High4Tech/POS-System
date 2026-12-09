@@ -12,7 +12,7 @@ namespace SupermarketPos.Wpf.Views;
 
 internal static class ReturnInvoicePanel
 {
-    public static async Task ShowAsync(ReturnsService service,Sale sale)
+    public static async Task ShowAsync(ReturnsService service,Sale sale,PosStorage storage)
     {
         if(InAppDialog.IsOpen) return;
         var history=await service.HistoryAsync(sale.Id);
@@ -30,7 +30,7 @@ internal static class ReturnInvoicePanel
         var body=new ScrollViewer {Content=form,VerticalScrollBarVisibility=ScrollBarVisibility.Auto,MaxHeight=465};
         panel.Children.Add(body);
 
-        Action close=()=>{};
+        Action close=()=>{};int? receiptToOpen=null;
         var error=new TextBlock{TextWrapping=TextWrapping.Wrap};
         error.SetResourceReference(TextBlock.ForegroundProperty,"DangerBrush");
         var choices=new List<(SaleLine Line, TextBox Quantity, CheckBox Restock, TextBox Identity)>();
@@ -49,6 +49,7 @@ internal static class ReturnInvoicePanel
         foreach(var record in history)
         {
             form.Add("",new TextBlock{Text=$"{record.CreatedAt:g} · {LocalizationManager.Instance["Trade_Return"+record.Status]} · {MoneyText.Format(record.Gross)} · {record.Operator} · {record.Reason}",TextWrapping=TextWrapping.Wrap},true);
+            if(record.Status=="Posted")form.Add("",BusinessForm.Button("Statement_ReturnReceipt",(_,_)=>{receiptToOpen=record.Id;close();},"GhostButton"),true);
             foreach (var item in ReturnsService.Items(record))
             {
                 var disposition = item.Disposition ?? (item.Restock ? "Restocked" : "NotRestocked");
@@ -97,13 +98,15 @@ internal static class ReturnInvoicePanel
             if(choices.Count>0)
                 actions.Children.Add(BusinessForm.Button(sale.PaymentMethod=="CARD"?"Trade_RequestCardRefund":"Trade_ReturnItems",async(_,_)=>await Run(async()=>
                 {
-                    await service.RecordAsync(sale.Id,ReadSelection(),reason.Text,cash.IsChecked==true,confirmation);
+                    var posted=await service.RecordAsync(sale.Id,ReadSelection(),reason.Text,cash.IsChecked==true,confirmation);
+                    if(posted.Status=="Posted")receiptToOpen=posted.Id;
                 })));
         }
         footer.Children.Add(error);
         actions.Children.Insert(0,BusinessForm.Button("Common_Close",(_,_)=>close(),"GhostButton"));
         footer.Children.Add(actions);
         await InAppDialog.ShowAsync(panel,callback=>close=callback,contentWidth:760,sizeToContent:true);
+        if(receiptToOpen is{} id)await BusinessReportPanel.ShowDocumentAsync(await service.ReceiptAsync(id),storage,"Return-"+id);
 
         ReturnSelection[] ReadSelection() => choices.Where(c=>!string.IsNullOrWhiteSpace(c.Quantity.Text)).Select(c=>
         {
