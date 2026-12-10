@@ -78,7 +78,7 @@ public sealed class BusinessForm : Grid
             // ToolTipService owns the entire hover lifetime. Never manually open a
             // non-StaysOpen tooltip: that captures the mouse and throws on click.
             var tip=new ToolTip{Content=help};
-            var info=new Border{Width=24,Height=24,CornerRadius=new CornerRadius(12),
+            var info=new Border{Width=24,Height=24,CornerRadius=new CornerRadius(2),
                 Background=System.Windows.Media.Brushes.White,BorderThickness=new Thickness(1),
                 Margin=new Thickness(8,0,0,4),ToolTip=tip,VerticalAlignment=VerticalAlignment.Top,
                 Child=new TextBlock{Text="i",FontSize=14,FontWeight=FontWeights.Bold,HorizontalAlignment=HorizontalAlignment.Center,VerticalAlignment=VerticalAlignment.Center}};

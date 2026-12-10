@@ -31,7 +31,7 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
-                        <Border Background="{TemplateBinding Background}" CornerRadius="10" Padding="3">
+                        <Border Background="{TemplateBinding Background}" CornerRadius="2" Padding="3">
                             <ContentPresenter />
                         </Border>
                     </ControlTemplate>
@@ -49,7 +49,7 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
-                        <Border x:Name="Circle" CornerRadius="999" Background="{TemplateBinding Background}"
+                        <Border x:Name="Circle" CornerRadius="2" Background="{TemplateBinding Background}"
                                 BorderThickness="1" BorderBrush="{StaticResource FieldBorder}">
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
                         </Border>
@@ -115,7 +115,7 @@
               <Button Content="{Binding QuickAddCaption}" Command="{Binding QuickAddProductCommand}" Style="{StaticResource GhostButton}" HorizontalAlignment="Left" Visibility="{Binding CanQuickAddProduct,Converter={StaticResource BoolToVis}}"/>
               <ScrollViewer MaxHeight="140" VerticalScrollBarVisibility="Auto"><ItemsControl ItemsSource="{Binding RetailReferenceMatches}"><ItemsControl.ItemTemplate><DataTemplate><Button Content="{Binding Caption}" Command="{Binding DataContext.UseRetailReferenceCommand,RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" Style="{StaticResource GhostButton}" HorizontalAlignment="Left" Margin="0,3"/></DataTemplate></ItemsControl.ItemTemplate></ItemsControl></ScrollViewer>
             </StackPanel>
-           <Border DockPanel.Dock="Top" BorderBrush="{StaticResource WarnBrush}" BorderThickness="1" CornerRadius="10"
+           <Border DockPanel.Dock="Top" BorderBrush="{StaticResource WarnBrush}" BorderThickness="1" CornerRadius="2"
                     Padding="12" Background="#FFFFFBEB" Margin="0,0,0,10"
                     Visibility="{Binding UnknownBarcode, Converter={StaticResource StrToVis}}">
                 <StackPanel>
@@ -136,13 +136,13 @@
                 </StackPanel>
             </Border>
             <Border DockPanel.Dock="Top" BorderBrush="{StaticResource WarnBrush}" BorderThickness="1"
-                    CornerRadius="10" Padding="12,8" Background="#FFFFFBEB" Margin="0,0,0,10"
+                    CornerRadius="2" Padding="12,8" Background="#FFFFFBEB" Margin="0,0,0,10"
                     Visibility="{Binding StockWarning, Converter={StaticResource StrToVis}}">
                 <TextBlock Text="{Binding StockWarning}" TextWrapping="Wrap" FontWeight="SemiBold"
                            AutomationProperties.LiveSetting="Assertive" />
             </Border>
             <Border DockPanel.Dock="Top" BorderBrush="{StaticResource WarnBrush}" BorderThickness="1"
-                    CornerRadius="10" Padding="12" Background="#FFFFFBEB" Margin="0,0,0,10"
+                    CornerRadius="2" Padding="12" Background="#FFFFFBEB" Margin="0,0,0,10"
                     Visibility="{Binding BatchPrompt.Message, Converter={StaticResource StrToVis}, FallbackValue=Collapsed}">
                 <StackPanel>
                     <TextBlock Text="{Binding BatchPrompt.Message}" TextWrapping="Wrap" FontWeight="SemiBold"
@@ -177,7 +177,7 @@
                     </ItemsControl.ItemsPanel>
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
-                            <Button Background="{StaticResource Surface2Brush}" Foreground="{StaticResource TextBrush}"
+                            <Button Background="{Binding Color}" Foreground="White"
                                     Margin="0,0,9,0" Padding="8"
                                     ToolTip="{Binding Name}" AutomationProperties.Name="{Binding Name}"
                                     Command="{Binding DataContext.SelectCategoryCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
@@ -202,7 +202,7 @@
                                                     Tag="{Binding ImagePath, Converter={StaticResource PathToImage}, ConverterParameter=420}"
                                                     Content="{Binding Name, Converter={StaticResource Initials}}" FontSize="{DynamicResource RegisterTileIconSize}" />
                                     <Grid MinHeight="{DynamicResource CategoryLabelHeight}" Margin="2,4,2,0">
-                                        <TextBlock Text="{Binding Name}" FontFamily="{Binding Name,Converter={StaticResource ProductTextFont}}" Foreground="{StaticResource TextBrush}" FontWeight="Bold"
+                                        <TextBlock Text="{Binding Name}" FontFamily="{Binding Name,Converter={StaticResource ProductTextFont}}" Foreground="White" FontWeight="Bold"
                                                    FontSize="{DynamicResource RegisterTileTextSize}" TextAlignment="Center" VerticalAlignment="Center"
                                                    TextWrapping="Wrap" />
                                     </Grid>
@@ -241,7 +241,7 @@
                             </ItemsControl.ItemsPanel>
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
-                                    <Border Margin="0,0,12,12" Padding="10,10,10,12" CornerRadius="14"
+                                    <Border Margin="0,0,12,12" Padding="10,10,10,12" CornerRadius="2"
                                             ><Border.Style><Style TargetType="Border" BasedOn="{StaticResource ProductCard}">
 <Style.Triggers><DataTrigger Binding="{Binding SearchSelected}" Value="True"><Setter Property="Background" Value="#FFE0EBFF"/><Setter Property="BorderBrush" Value="{StaticResource AccentBrush}"/></DataTrigger></Style.Triggers>
 </Style></Border.Style>

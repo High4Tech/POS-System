@@ -32,7 +32,7 @@
                     <StackPanel>
                         <TextBlock Text="{loc:T Profile_Logo}" Style="{StaticResource FormLabel}" Margin="0,0,0,6" />
                         <DockPanel Margin="0,0,0,14">
-                            <Border DockPanel.Dock="Left" Width="106" Height="68" Padding="6" CornerRadius="8"
+                            <Border DockPanel.Dock="Left" Width="106" Height="68" Padding="6" CornerRadius="2"
                                     Background="{StaticResource Surface2Brush}" Margin="0,0,12,0">
                                 <Image Source="{Binding LogoPath, Converter={StaticResource PathToImage}}" Stretch="Uniform" />
                             </Border>

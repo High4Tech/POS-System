@@ -23,7 +23,16 @@ internal static partial class Program
         Assert(Contrast(Color("AccentBrush"),Color("Surface2Brush"))>=4.5,"Price text remains readable on neutral cards");
         Assert(Contrast(Color("FieldBorder"),Color("SurfaceBrush"))>=3,"Input boundary meets non-text contrast");
         Assert(Contrast(Color("AccentBrush"),Color("BgBrush"))>=3,"Focus indicator meets non-text contrast");
-        var neutral=Color("BrandGradient");Assert(neutral.R==neutral.G&&neutral.G==neutral.B,"Navigation uses a solid neutral surface");
+        var brand=(LinearGradientBrush)resources["BrandGradient"];
+        Assert(brand.GradientStops.All(s=>s.Color.B>s.Color.R&&Contrast(Colors.White,s.Color)>=4.5),"Restored brand gradient stays blue and supports white text");
+        Assert(Color("SuccessBrush").G>Color("SuccessBrush").R&&Color("InfoBrush").B>Color("InfoBrush").R,"Cash and card retain green/blue semantic colors");
+        Assert(Contrast(Color("TableHeaderText"),Color("TableHeaderBrush"))>=4.5&&Contrast(Color("FieldText"),Color("TableSelectionBrush"))>=4.5,"Branded table headers and selected rows retain readable contrast");
+        Assert(((CornerRadius)resources["FieldRadius"]).TopLeft==2,"Input fields use two-pixel corners");
+        var scrollStyle=(Style)resources["ScrollHandle"];
+        var scrollColor=((SolidColorBrush)scrollStyle.Setters.OfType<Setter>().Single(s=>s.Property==Control.BackgroundProperty).Value).Color;
+        Assert(Contrast(scrollColor,Color("Surface2Brush"))>=3,"Idle scrollbar handle meets non-text contrast");
+        Assert(Contrast(Color("StockOkText"),Color("StockOkBackground"))>=4.5&&Contrast(Color("DangerBrush"),Color("StockLowBackground"))>=4.5,"Colored stock badges retain normal-text contrast");
+        foreach(var category in CategoryColorConverter.Palette)Assert(Contrast(Colors.White,CategoryColorConverter.TileBrush(category.ToString(),0).Color)>=4.5,"Restored category hue retains readable white text");
         var grid=new DataGrid{IsReadOnly=true,ItemsSource=new[]{new LayoutRow("A long product name that must wrap without losing its text","PKR 78,945.00","Stock untracked"),new LayoutRow("Short","PKR 1.00","In stock")}};
         TableLayout.SetKey(grid,"main-usability-grid");
         grid.Columns.Add(new DataGridTextColumn{Header="Product",Binding=new Binding("Name"),ElementStyle=(Style)resources["TableName"],Width=new DataGridLength(2,DataGridLengthUnitType.Star)});
@@ -35,6 +44,7 @@ internal static partial class Program
         var window=new Window{Width=1020,Height=740,Content=root};window.Show();Pump();Pump();
         Assert(!action.CanUserReorder&&action.DisplayIndex==3,"Action column is fixed at the trailing edge");
         Assert(grid.Columns.Sum(c=>c.ActualWidth)<grid.ActualWidth,"First-use columns fit the viewport");
+        Assert(grid.AlternatingRowBackground==resources["TableAlternateBrush"]&&Descendants(grid).OfType<System.Windows.Controls.Primitives.DataGridColumnHeader>().Any(h=>h.Background==resources["TableHeaderBrush"]),"Tables use branded headers and alternating rows");
         TextBlock PriceText()=>Descendants(grid).OfType<TextBlock>().First(t=>t.Text=="PKR 78,945.00");
         Assert(PriceText().TextAlignment==TextAlignment.Left,"Money in the middle follows the table alignment");price.DisplayIndex=2;Pump();Assert(PriceText().TextAlignment==TextAlignment.Right,"Money immediately before actions aligns right");price.DisplayIndex=1;Pump();Assert(PriceText().TextAlignment==TextAlignment.Left,"Moving money back restores normal alignment");
         action.DisplayIndex=0;Pump();Assert(action.DisplayIndex==3,"Other column moves cannot displace actions");
@@ -46,9 +56,15 @@ internal static partial class Program
             LocalizationManager.Instance.SetLanguage(lang);sp.GetRequiredService<DesktopTextSize>().Save(size);root.FlowDirection=menu.FlowDirection=LocalizationManager.Instance.FlowDirection;window.UpdateLayout();Pump();TableLayout.FitColumnsCommand.Execute(null,grid);Pump();
             Assert(grid.Columns.Sum(c=>c.ActualWidth)<grid.ActualWidth,"Default table remains inside the viewport at "+lang+" "+size);
             Assert(Descendants(grid).OfType<TextBlock>().Any(t=>t.Text.StartsWith("A long product")),"Long cell text remains intact");Capture(window,System.IO.Path.Combine(screens,$"neutral-table-{lang}-{size}.png"));
+            Assert(Descendants(window).OfType<Border>().All(b=>new[]{b.CornerRadius.TopLeft,b.CornerRadius.TopRight,b.CornerRadius.BottomLeft,b.CornerRadius.BottomRight}.All(r=>r<=2)),"Rendered controls and table surfaces keep rectangular corners");
         }
-        Assert(!Descendants(window).OfType<UIElement>().Any(e=>e.Effect is not null),"Shared table/menu surfaces require no shader effects");window.Close();
+        Assert(!Descendants(window).OfType<UIElement>().Any(e=>e.Effect is not null),"Shared table/menu surfaces require no shader effects");
         LocalizationManager.Instance.SetLanguage("en");sp.GetRequiredService<DesktopTextSize>().Save(100);
+        grid.ItemsSource=Enumerable.Range(0,80).Select(i=>new LayoutRow("Product "+i,"PKR 100.00","In stock")).ToArray();Pump();
+        var scroll=Descendants(grid).OfType<ScrollViewer>().First();scroll.ScrollToVerticalOffset(20);Pump();
+        var scrollbar=Descendants(grid).OfType<System.Windows.Controls.Primitives.ScrollBar>().First(b=>b.Orientation==Orientation.Vertical&&b.IsVisible);
+        Assert(scroll.VerticalOffset>0&&scrollbar.Template is not null&&Descendants(scrollbar).OfType<System.Windows.Controls.Primitives.Thumb>().Any(t=>t.Template is not null),"Flat table scrollbar preserves scrolling and its drag handle");
+        window.Close();Pump();
         var setup=sp.GetRequiredService<IBusinessSetup>();await setup.CompleteAsync(new(){StoreName="Main reports QA"},"owner","MainReportsPassword123!");await sp.GetRequiredService<IAuthService>().LoginAsync("owner","MainReportsPassword123!");
         var vm=sp.GetRequiredService<ReportsViewModel>();var view=new ReportsView{DataContext=vm};var reportWindow=new Window{Width=1100,Height=800,Content=view};reportWindow.Show();Pump();
         var tabs=Descendants(view).OfType<TabControl>().First();var reportsTab=tabs.Items.OfType<TabItem>().Single(t=>Equals(t.Header,LocalizationManager.Instance["Statement_Business"]));tabs.SelectedItem=reportsTab;Pump();
@@ -62,6 +78,11 @@ internal static partial class Program
             Assert(Descendants(panel).OfType<DataGrid>().Single().Columns.Count==expected&&Descendants(panel).OfType<TextBlock>().Any(t=>t.Text.StartsWith(LocalizationManager.Instance["Statement_"+code]+Environment.NewLine)),"Owner can generate the "+code+" report");
         }
         Capture(reportWindow,System.IO.Path.Combine(screens,"main-business-reports.png"));reportWindow.Close();
+        var main=sp.GetRequiredService<MainViewModel>();await main.ShowDashboardCommand.ExecuteAsync(null);
+        var dashboardWindow=new Window{Width=1360,Height=950,Content=new DashboardView{DataContext=main.CurrentViewModel}};dashboardWindow.Show();Pump();
+        Assert(Descendants(dashboardWindow).OfType<Border>().Any(b=>b.Background is LinearGradientBrush)&&Descendants(dashboardWindow).OfType<Border>().Any(b=>b.Background is SolidColorBrush brush&&brush.Color==System.Windows.Media.Color.FromRgb(0xDD,0xEC,0xE7)),"Dashboard restores blue metrics and colored catalog accents");
+        foreach(var language in new[]{"en","ur"})foreach(var size in new[]{100,200}){LocalizationManager.Instance.SetLanguage(language);sp.GetRequiredService<DesktopTextSize>().Save(size);Pump();Capture(dashboardWindow,System.IO.Path.Combine(screens,$"colored-dashboard-{language}-{size}.png"));}
+        dashboardWindow.Close();
     }
     private sealed record LayoutRow(string Name,string Price,string Status);
 }

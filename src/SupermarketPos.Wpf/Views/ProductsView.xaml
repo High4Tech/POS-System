@@ -147,10 +147,10 @@
                                     <Border>
                                         <Border.Style>
                                             <Style TargetType="Border" BasedOn="{StaticResource Badge}">
-                                                <Setter Property="Background" Value="#E5E5E5" />
+                                                <Setter Property="Background" Value="{StaticResource StockOkBackground}" />
                                                 <Style.Triggers>
                                                     <DataTrigger Binding="{Binding IsLowStock}" Value="True">
-                                                        <Setter Property="Background" Value="#E5E5E5" />
+                                                        <Setter Property="Background" Value="{StaticResource StockLowBackground}" />
                                                     </DataTrigger>
                                                 </Style.Triggers>
                                             </Style>
@@ -159,7 +159,7 @@
                                                    TextWrapping="Wrap" ToolTip="{Binding StatusText}">
                                             <TextBlock.Style>
                                                 <Style TargetType="TextBlock">
-                                                    <Setter Property="Foreground" Value="#333333" />
+                                                    <Setter Property="Foreground" Value="{StaticResource StockOkText}" />
                                                     <Style.Triggers>
                                                         <DataTrigger Binding="{Binding IsLowStock}" Value="True">
                                                             <Setter Property="Foreground" Value="#B91C1C" />
@@ -243,7 +243,7 @@
                         <TextBlock Text="{loc:T Products_Name}" Style="{StaticResource FormLabel}" Margin="0,0,0,4" />
                         <TextBox Text="{Binding CategoryName, UpdateSourceTrigger=PropertyChanged}" MaxLength="100" Margin="0,0,0,14" />
                         <WrapPanel Margin="0,0,0,16">
-                            <Border Width="42" Height="36" CornerRadius="6" BorderBrush="{StaticResource BorderBrush}"
+                            <Border Width="42" Height="36" CornerRadius="2" BorderBrush="{StaticResource BorderBrush}"
                                     BorderThickness="1" Background="{Binding CategoryColor, Converter={StaticResource CatColor}}" Margin="0,0,8,0" />
                             <Button Content="{loc:T Category_ChooseColor}" Click="ChooseCategoryColor" Style="{StaticResource GhostButton}" Margin="0,0,8,0" />
                             <TextBlock Text="{Binding CategoryColor}" VerticalAlignment="Center" FlowDirection="LeftToRight" />
@@ -251,7 +251,7 @@
                         <StackPanel Visibility="{Binding ShowProductImages,Converter={StaticResource BoolToVis}}">
                         <TextBlock Text="{loc:T Category_Image}" Style="{StaticResource FormLabel}" Margin="0,0,0,4" />
                         <DockPanel Margin="0,0,0,16" LastChildFill="True">
-                            <Border DockPanel.Dock="Left" Width="60" Height="60" CornerRadius="8" Margin="0,0,10,0"
+                            <Border DockPanel.Dock="Left" Width="60" Height="60" CornerRadius="2" Margin="0,0,10,0"
                                     BorderBrush="{StaticResource BorderBrush}" BorderThickness="1">
                                 <Border.Background>
                                     <ImageBrush ImageSource="{Binding CategoryImagePreview}" Stretch="Uniform" />

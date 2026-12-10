@@ -7,7 +7,7 @@
              Background="{StaticResource BgBrush}">
     <UserControl.Resources>
         <Style x:Key="MetricCard" TargetType="Border">
-            <Setter Property="CornerRadius" Value="15" />
+            <Setter Property="CornerRadius" Value="2" />
             <Setter Property="Padding" Value="20,16" />
             <Setter Property="Margin" Value="6,0,6,12" />
             <Setter Property="MinHeight" Value="126" />
@@ -101,7 +101,7 @@
                         </Viewbox>
                     </StackPanel>
                 </Border>
-                <Border Style="{StaticResource MetricCard}" Background="#FF333333" Visibility="{Binding ShowProfit, Converter={StaticResource BoolToVis}}">
+                <Border Style="{StaticResource MetricCard}" Background="#FF132B3C" Visibility="{Binding ShowProfit, Converter={StaticResource BoolToVis}}">
                     <StackPanel VerticalAlignment="Center">
                         <TextBlock Text="{loc:T Dash_GrossProfit}" Style="{StaticResource MetricLabel}" Foreground="White" />
                         <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left">
@@ -124,15 +124,15 @@
                             <TextBlock Text="{Binding ProductsText}" Style="{StaticResource MetricValue}" Foreground="White" />
                         </StackPanel>
                     </Border>
-                    <Border Style="{StaticResource MetricCard}" Background="#FFEBEBEB">
+                    <Border Style="{StaticResource MetricCard}" Background="#FFDDECE7">
                         <StackPanel VerticalAlignment="Center">
-                            <TextBlock Text="{loc:T Dash_Categories}" Style="{StaticResource MetricLabel}" Foreground="#FF333333" />
+                            <TextBlock Text="{loc:T Dash_Categories}" Style="{StaticResource MetricLabel}" Foreground="#FF284C43" />
                             <TextBlock Text="{Binding CategoriesText}" Style="{StaticResource MetricValue}" />
                         </StackPanel>
                     </Border>
-                    <Border Style="{StaticResource MetricCard}" Background="#FFEBEBEB">
+                    <Border Style="{StaticResource MetricCard}" Background="#FFF2E2E4">
                         <StackPanel VerticalAlignment="Center">
-                            <TextBlock Text="{loc:T Dash_LowStock}" Style="{StaticResource MetricLabel}" Foreground="#FF333333" />
+                            <TextBlock Text="{loc:T Dash_LowStock}" Style="{StaticResource MetricLabel}" Foreground="#FF684049" />
                             <TextBlock Text="{Binding LowStockText}" Style="{StaticResource MetricValue}" />
                         </StackPanel>
                     </Border>

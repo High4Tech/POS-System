@@ -20,7 +20,7 @@ public static class InAppDialog
         var overlay=new Grid{Background=new SolidColorBrush(Color.FromArgb(110,15,23,42)),Margin=new Thickness(0),Focusable=true};
         Panel.SetZIndex(overlay,int.MaxValue);Grid.SetRowSpan(overlay,Math.Max(1,root is Grid g?g.RowDefinitions.Count:1));Grid.SetColumnSpan(overlay,Math.Max(1,root is Grid grid?grid.ColumnDefinitions.Count:1));
         Viewbox? fit=null;if(!sizeToContent&&contentWidth is{} width){fit=new Viewbox{Child=new Border{Width=width,Child=content}};fit.SetResourceReference(FrameworkElement.StyleProperty,"DialogFit");}
-        var card=new Border{Child=fit is null?content:fit,Margin=new Thickness(20),Padding=new Thickness(16),CornerRadius=new CornerRadius(16),
+        var card=new Border{Child=fit is null?content:fit,Margin=new Thickness(20),Padding=new Thickness(16),CornerRadius=new CornerRadius(2),
             HorizontalAlignment=HorizontalAlignment.Center,VerticalAlignment=VerticalAlignment.Center};
         card.SetResourceReference(Border.BackgroundProperty,"SurfaceBrush");
         void FitCard()

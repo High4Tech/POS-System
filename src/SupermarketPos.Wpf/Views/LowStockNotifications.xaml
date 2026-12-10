@@ -10,7 +10,7 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
-                        <Border x:Name="Surface" Background="{TemplateBinding Background}" CornerRadius="12"
+                        <Border x:Name="Surface" Background="{TemplateBinding Background}" CornerRadius="2"
                                 Padding="12" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1">
                             <ContentPresenter />
                         </Border>
@@ -32,11 +32,11 @@
                       AutomationProperties.Name="{loc:T Stock_ToggleAlerts}" Cursor="Hand" Margin="0,0,0,8">
             <ToggleButton.Template>
                 <ControlTemplate TargetType="ToggleButton">
-                    <Border x:Name="Header" Background="{StaticResource SurfaceBrush}" CornerRadius="11"
+                    <Border x:Name="Header" Background="{StaticResource SurfaceBrush}" CornerRadius="2"
                             Padding="10,7">
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Text="{loc:T Stock_AlertsHeading}" FontWeight="SemiBold" VerticalAlignment="Center" />
-                            <Border Background="#FFEEF2F7" CornerRadius="8" Padding="6,2" Margin="7,0,0,0">
+                            <Border Background="#FFEEF2F7" CornerRadius="2" Padding="6,2" Margin="7,0,0,0">
                                 <TextBlock Text="{Binding Items.Count}" FontWeight="SemiBold" />
                             </Border>
                             <Path x:Name="Chevron" Data="M 1,1 L 5,5 L 9,1" Stroke="{StaticResource TextBrush}" StrokeThickness="1.5"
@@ -61,7 +61,7 @@
             </ToggleButton.Template>
         </ToggleButton>
 
-        <Border Width="350" CornerRadius="14" Background="#FFE7EEF7" BorderBrush="#FFCFD9E6" BorderThickness="1" Padding="10,8,10,10"
+        <Border Width="350" CornerRadius="2" Background="#FFE7EEF7" BorderBrush="#FFCFD9E6" BorderThickness="1" Padding="10,8,10,10"
                 Visibility="{Binding ShowAlertCards, Converter={StaticResource BoolToVis}}">
             <StackPanel>
                 <ScrollViewer MaxHeight="260" Padding="7,5,7,2" Margin="-5,0,-5,0"

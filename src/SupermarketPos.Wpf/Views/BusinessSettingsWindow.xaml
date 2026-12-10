@@ -7,7 +7,7 @@
   <Style TargetType="TabItem">
    <Setter Property="Background" Value="White"/><Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
    <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="TabItem">
-    <Border Background="{TemplateBinding Background}" CornerRadius="8" Margin="3" Padding="10,8">
+    <Border Background="{TemplateBinding Background}" CornerRadius="2" Margin="3" Padding="10,8">
      <TextBlock Text="{TemplateBinding Header}" Foreground="{TemplateBinding Foreground}" TextWrapping="Wrap"/>
     </Border>
     <ControlTemplate.Triggers><Trigger Property="IsSelected" Value="True"><Setter Property="Background" Value="{StaticResource AccentBrush}"/><Setter Property="Foreground" Value="White"/></Trigger></ControlTemplate.Triggers>
