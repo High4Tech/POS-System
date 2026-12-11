@@ -4,7 +4,7 @@ using SupermarketPos.Domain.Common;
 using SupermarketPos.Domain.Entities;
 using SupermarketPos.Infrastructure.Persistence;
 namespace SupermarketPos.Infrastructure.Business;
-public sealed record LocationStock(int Id,string Name,long BaseQuantity);
+public sealed record LocationStock(int Id,string Name,long BaseQuantity,bool IsActive=true);
 public sealed class StockLocationService(PosDbContext db,IUnitOfWork uow,IAuthService auth):IStockLocations
 {
     private async Task<T> ReadAsync<T>(Func<PosDbContext,Task<T>> query)
@@ -41,7 +41,7 @@ public sealed class StockLocationService(PosDbContext db,IUnitOfWork uow,IAuthSe
     {
         var locations=await db.StockLocations.AsNoTracking().ToDictionaryAsync(l=>l.Id,ct);
         string Label(StockLocation l)=>l.ParentId is{} parent&&locations.TryGetValue(parent,out var rack)?rack.Name+" / "+l.Name:l.Name;
-        return (await db.StockPlacements.AsNoTracking().Where(p=>p.ProductId==productId&&(batchId==null||p.BatchId==batchId)&&p.BaseQuantity>0).ToArrayAsync(ct)).Select(p=>new LocationStock(p.LocationId,Label(locations[p.LocationId]),p.BaseQuantity)).ToArray();
+        return (await db.StockPlacements.AsNoTracking().Where(p=>p.ProductId==productId&&(batchId==null||p.BatchId==batchId)&&p.BaseQuantity>0).ToArrayAsync(ct)).Select(p=>new LocationStock(p.LocationId,Label(locations[p.LocationId]),p.BaseQuantity,locations[p.LocationId].IsActive)).ToArray();
     }
     public Task<StockLocation> SaveLocationAsync(string name,int? parentId=null,int? id=null,CancellationToken ct=default)
     {
@@ -100,6 +100,20 @@ public sealed class StockLocationService(PosDbContext db,IUnitOfWork uow,IAuthSe
         var before=(batchId is{} batch?product.Batches.Single(b=>b.Id==batch).BaseQuantity:product.BaseStockQuantity)+quantity;
         if(locationId==0){if(quantity>before-places.Sum(p=>p.BaseQuantity))throw new DomainException("Pharmacy_LocationStockShortage");return null;}
         if(places.Length==0&&locationId is null)return null;
+        if(locationId is null)
+        {
+            var active=await db.StockLocations.Where(l=>l.IsActive).ToDictionaryAsync(l=>l.Id,ct);
+            var unassigned=Math.Max(0,before-places.Sum(p=>p.BaseQuantity));
+            var eligible=places.Where(p=>active.ContainsKey(p.LocationId)).OrderByDescending(p=>p.LocationId==product.DefaultLocationId).ThenByDescending(p=>p.BaseQuantity>=quantity).ThenBy(p=>p.LocationId).ToArray();
+            if(eligible.Sum(p=>p.BaseQuantity)+unassigned<quantity)throw new DomainException("Pharmacy_LocationStockShortage");
+            var remaining=quantity;var labels=new List<string>();
+            foreach(var candidate in eligible)
+            {
+                var take=Math.Min(remaining,candidate.BaseQuantity);if(take==0)break;
+                candidate.Adjust(-take);remaining-=take;labels.Add(await LabelAsync(active[candidate.LocationId],ct));
+            }
+            return labels.Count==0?null:string.Join(" · ",labels);
+        }
         var place=locationId is{} id?places.SingleOrDefault(p=>p.LocationId==id):places.Length==1&&before==places[0].BaseQuantity&&quantity<=places[0].BaseQuantity?places[0]:null;
         if(place is null)throw new DomainException("Pharmacy_SelectStockLocation");
         var location=await db.StockLocations.SingleAsync(l=>l.Id==place.LocationId,ct);if(!location.IsActive)throw new DomainException("Pharmacy_SelectStockLocation");place.Adjust(-quantity);return await LabelAsync(location,ct);

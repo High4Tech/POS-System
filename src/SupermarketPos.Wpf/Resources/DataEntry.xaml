@@ -2,6 +2,7 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:loc="clr-namespace:SupermarketPos.Wpf.Localization"
                     xmlns:layout="clr-namespace:SupermarketPos.Wpf.Common">
+    <layout:RetainSelectionConverter x:Key="RetainSelection"/>
     <!-- PLUS POINT field proportions and neutrals, with the POS accent for interaction states. -->
     <SolidColorBrush x:Key="FieldBorder" Color="#767676" />
     <SolidColorBrush x:Key="FieldBorderHover" Color="#595959" />
@@ -549,7 +550,7 @@
         <Setter Property="Background" Value="{StaticResource SurfaceBrush}"/>
         <Setter Property="ItemsPanel"><Setter.Value><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></Setter.Value></Setter>
         <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="TabControl">
-            <DockPanel><ItemsPresenter DockPanel.Dock="Top"/><Border Background="{TemplateBinding Background}" BorderBrush="{StaticResource TableSeparator}" BorderThickness="1" CornerRadius="2" Padding="8"><ContentPresenter x:Name="PART_SelectedContentHost" ContentSource="SelectedContent" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"/></Border></DockPanel>
+            <DockPanel><ItemsPresenter DockPanel.Dock="Top"/><Border Background="{TemplateBinding Background}" BorderBrush="{StaticResource TableSeparator}" BorderThickness="0" CornerRadius="2" Padding="8"><ContentPresenter x:Name="PART_SelectedContentHost" ContentSource="SelectedContent" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"/></Border></DockPanel>
         </ControlTemplate></Setter.Value></Setter>
     </Style>
     <Style TargetType="TabItem">
@@ -693,7 +694,7 @@
         <Setter Property="Background" Value="White" />
         <Setter Property="Foreground" Value="{StaticResource FieldText}" />
         <Setter Property="BorderBrush" Value="{StaticResource TableSeparator}" />
-        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="BorderThickness" Value="0" />
         <Setter Property="GridLinesVisibility" Value="Horizontal" />
         <Setter Property="HorizontalGridLinesBrush" Value="{StaticResource TableSeparator}" />
         <Setter Property="RowBackground" Value="White" />

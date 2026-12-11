@@ -22,6 +22,7 @@ public sealed partial class ProductsViewModel : ObservableObject
     [ObservableProperty] private bool _isPharmacy;
     [ObservableProperty] private bool _deviceTrackingAvailable=true;
     [ObservableProperty] private bool _showProductImages;
+    [ObservableProperty] private bool _warehousingAvailable;
     private readonly IProductRepository _products;
     private readonly SupermarketPos.Infrastructure.Business.SaleHistory _saleSnapshots;
     private readonly ICategoryRepository _categories;
@@ -73,8 +74,9 @@ public sealed partial class ProductsViewModel : ObservableObject
         _ledger = ledger;
         Editor.PropertyChanged += (_, e) =>
         {
+            if(e.PropertyName==nameof(Editor.CategoryId)&&Editor.IsNew)ApplyCategoryDefaults();
             if(e.PropertyName is nameof(Editor.IsNew) or nameof(Editor.TrackExpiry) or nameof(Editor.Stock))
-            { OnPropertyChanged(nameof(ShowPharmacyOpeningStock)); OnPropertyChanged(nameof(ShowPharmacyOpeningBatch)); }
+            { OnPropertyChanged(nameof(ShowPharmacyOpeningStock)); OnPropertyChanged(nameof(ShowPharmacyOpeningBatch));OnPropertyChanged(nameof(ContinuousEntry));OnPropertyChanged(nameof(DefaultSave)); }
         };
         _businessSetup=businessSetup;
         _medicineCatalog=medicineCatalog;_pharmacyInventory=pharmacyInventory;_stockLocations=stockLocations;
@@ -97,8 +99,10 @@ public sealed partial class ProductsViewModel : ObservableObject
 
     [ObservableProperty] private bool _lowStockOnly;
     [ObservableProperty] private bool _isEditorOpen;
-    [ObservableProperty] private bool _isScannerEntry;
-    [ObservableProperty][NotifyPropertyChangedFor(nameof(ShowPharmacyOpeningStock),nameof(ShowPharmacyOpeningBatch))] private bool _isPurchaseEntry;
+    [ObservableProperty][NotifyPropertyChangedFor(nameof(ContinuousEntry),nameof(DefaultSave))] private bool _isScannerEntry;
+    [ObservableProperty][NotifyPropertyChangedFor(nameof(ShowPharmacyOpeningStock),nameof(ShowPharmacyOpeningBatch),nameof(ContinuousEntry),nameof(DefaultSave))] private bool _isPurchaseEntry;
+    public bool ContinuousEntry=>Editor.IsNew&&!IsScannerEntry&&!IsPurchaseEntry;
+    public bool DefaultSave=>!ContinuousEntry;
     public bool ShowPharmacyOpeningStock => Editor.IsNew && !IsPurchaseEntry;
     public bool ShowPharmacyOpeningBatch => ShowPharmacyOpeningStock && Editor.TrackExpiry && !string.IsNullOrWhiteSpace(Editor.Stock);
     [ObservableProperty] private bool _isCaptureArmed;
@@ -134,11 +138,12 @@ public sealed partial class ProductsViewModel : ObservableObject
 
     private bool MatchesFilter(ProductRowViewModel row)
     {
-        var query = Filter.Trim();
+        var query = (Filter??"").Trim();
         if(!MatchesPharmacyFilters(row))return false;
-        return (!IsPharmacy||!NeedsSetupOnly||row.NeedsSetup)&&(row.Name.Contains(query, StringComparison.CurrentCultureIgnoreCase) ||
+        return (!NeedsSetupOnly||row.NeedsSetup)&&(row.Name.Contains(query, StringComparison.CurrentCultureIgnoreCase) ||
                row.Details.Contains(query,StringComparison.CurrentCultureIgnoreCase)||
                row.Barcode.Contains(query, StringComparison.OrdinalIgnoreCase) ||
+               new[]{row.Product.Sku,row.Product.Brand,row.Product.Model,row.Product.MedicineGeneric,row.Product.MedicineStrength,row.Product.MedicineManufacturer}.Any(s=>s.Contains(query,StringComparison.OrdinalIgnoreCase))||row.Product.Barcodes.Any(b=>b.Code.Contains(query,StringComparison.OrdinalIgnoreCase))||
                row.CategoryName.Contains(query, StringComparison.CurrentCultureIgnoreCase));
     }
 
@@ -151,26 +156,32 @@ public sealed partial class ProductsViewModel : ObservableObject
         var items = LowStockOnly
             ? await _products.GetLowStockAsync(_lowStockThreshold)
             : await _products.GetAllAsync();
-        var medicineDetails=IsPharmacy?await _medicineCatalog.DescribeAsync(items):new Dictionary<int,MedicineMatch>();
+        var medicineDetails=IsPharmacy||WarehousingAvailable?await _medicineCatalog.DescribeAsync(items):new Dictionary<int,MedicineMatch>();
 
         foreach (var row in Products)
             row.PropertyChanged -= SelectionChanged;
         Products.Clear();
         foreach (var p in items.Where(p=>p.Kind!="digital"))
         {
-            var row = new ProductRowViewModel(p, _lowStockThreshold,medicineDetails.GetValueOrDefault(p.Id));
+            var row = new ProductRowViewModel(p, _lowStockThreshold,medicineDetails.GetValueOrDefault(p.Id),WarehousingAvailable);
             row.PropertyChanged += SelectionChanged;
             Products.Add(row);
         }
         UpdateSelection();
-        OnPropertyChanged(nameof(BatchFilters));OnPropertyChanged(nameof(ManufacturerFilters));OnPropertyChanged(nameof(FormFilters));OnPropertyChanged(nameof(FilterSummary));
-        if(IsPharmacy){var locations=await _stockLocations.LocationsAsync();LocationFilters=new[]{new ProductEditViewModel.ProductLocationOption(0,LocalizationManager.Instance["Pharmacy_AllLocations"]),new(-1,LocalizationManager.Instance["Pharmacy_Unassigned"])}.Concat(locations.Select(l=>new ProductEditViewModel.ProductLocationOption(l.Id,(l.ParentId is{} parent?locations.FirstOrDefault(p=>p.Id==parent)?.Name+" / ":"")+l.Name))).ToArray();await ApplyLocationFilterAsync(SelectedLocationFilter);}
+        var savedFilters=(StockState,SetupState,ExpiryState,BatchFilter,ManufacturerFilter,FormFilter,BarcodeState);
+        foreach(var field in new[]{nameof(StockStates),nameof(SetupStates),nameof(ExpiryStates),nameof(BatchFilters),nameof(ManufacturerFilters),nameof(FormFilters)})OnPropertyChanged(field);
+        (StockState,SetupState,ExpiryState,BatchFilter,ManufacturerFilter,FormFilter,BarcodeState)=savedFilters;
+        foreach(var field in new[]{nameof(FilterCategoryId),nameof(StockState),nameof(SetupState),nameof(ExpiryState),nameof(BatchFilter),nameof(ManufacturerFilter),nameof(FormFilter),nameof(BarcodeState),nameof(FilterSummary)})OnPropertyChanged(field);
+        if(WarehousingAvailable){var locations=await _stockLocations.LocationsAsync();LocationFilters=new[]{new ProductEditViewModel.ProductLocationOption(0,LocalizationManager.Instance["Pharmacy_AllLocations"]),new(-1,LocalizationManager.Instance["Pharmacy_Unassigned"])}.Concat(locations.Select(l=>new ProductEditViewModel.ProductLocationOption(l.Id,(l.ParentId is{} parent?locations.FirstOrDefault(p=>p.Id==parent)?.Name+" / ":"")+l.Name))).ToArray();await ApplyLocationFilterAsync(SelectedLocationFilter);}
+        else await ApplyLocationFilterAsync(0);
     }
 
     private async Task LoadEditorOptionsAsync(AppSettings settings)
     {
         OnPropertyChanged(nameof(CanManageStock));
         var business=(await _businessSetup.LoadAsync()).Profile;
+        _retailCatalogEnabled=business.RetailTemplate=="pakistan-tech";
+        WarehousingAvailable=business.WarehousingAvailable;Editor.WarehousingAvailable=WarehousingAvailable;
         if(IsPharmacy!=business.IsPharmacy)ClearPharmacyFilters();
         DeviceTrackingAvailable=business.DeviceTrackingAvailable;IsPharmacy=Editor.IsPharmacy=business.IsPharmacy;Editor.LooseEnabled=business.LooseGoodsAvailable;Editor.PackagesEnabled=business.PackagingAvailable;
         ShowProductImages=Editor.ShowProductImages=business.EnableCatalogImages;
@@ -186,8 +197,10 @@ public sealed partial class ProductsViewModel : ObservableObject
         foreach (var supplier in await _purchases.GetSuppliersAsync())
             Editor.Suppliers.Add(new SupplierOption(supplier.Id, supplier.Name));
         Editor.Locations.Clear();Editor.Locations.Add(new(0,LocalizationManager.Instance["Pharmacy_Unassigned"]));
-        if(IsPharmacy){var locations=await _stockLocations.LocationsAsync();foreach(var location in locations)Editor.Locations.Add(new(location.Id,(location.ParentId is{} parent?locations.FirstOrDefault(l=>l.Id==parent)?.Name+" / ":"")+location.Name));}
+        if(WarehousingAvailable){var locations=await _stockLocations.LocationsAsync();foreach(var location in locations)Editor.Locations.Add(new(location.Id,(location.ParentId is{} parent?locations.FirstOrDefault(l=>l.Id==parent)?.Name+" / ":"")+location.Name));}
         _defaultVat = IsPharmacy?0:settings.VatRates.Contains(0.20m) ? 0.20m : settings.VatRates.FirstOrDefault();
+        if(decimal.TryParse(business.DefaultProductVatPercent,NumberStyles.AllowDecimalPoint,CultureInfo.InvariantCulture,out var defaultVat))_defaultVat=defaultVat/100m;
+        Editor.RefreshSelections();OnPropertyChanged(nameof(FilterCategoryId));
     }
 
     public async Task BeginScannerEntryAsync(string? barcode, bool purchasing = false, int? supplierId = null,
@@ -218,10 +231,13 @@ public sealed partial class ProductsViewModel : ObservableObject
         ProductSaved = false;
         SavedProductId = null;
         ProductError = null;
+        CatalogSelection=null;CatalogSummary="";
         Editor.LoadNew(IsPharmacy?0:_categoryList.FirstOrDefault()?.Id ?? 0, _defaultVat);
-        if(IsPharmacy)Editor.VatPercent="";
+        ApplyCategoryDefaults();EntryFeedback="";
+        if(WarehousingAvailable&&_entryLocationId is{} entryLocation)Editor.DefaultLocationId=entryLocation;
         if (purchasing) Editor.Stock = "0";
         if (barcode is not null) Editor.Barcode = barcode;
+        Editor.RefreshSelections();
         IsCaptureArmed = barcode is null && !scannerEntry;
         IsEditorOpen = true;
     }
@@ -229,6 +245,7 @@ public sealed partial class ProductsViewModel : ObservableObject
     [RelayCommand]
     private void Edit(ProductRowViewModel? row)
     {
+        CatalogSelection=null;CatalogSummary="";
         if (row is null) return;
         if (!CanManageStock) { ProductInformationCommand.Execute(row.Product); return; }
         IsCaptureArmed = false;
@@ -267,6 +284,7 @@ public sealed partial class ProductsViewModel : ObservableObject
 
     public void SetInventoryActive(bool active)
     {
+        if(!active)_entryLocationId=null;
         _inventoryActive = active;
         UpdateInventoryWorkflow();
     }
@@ -275,7 +293,7 @@ public sealed partial class ProductsViewModel : ObservableObject
         && (!IsEditorOpen || (IsCaptureArmed && !IsScannerEntry));
 
     private void UpdateInventoryWorkflow() =>
-        _scanner.SetWorkflow(this, CanCapturePhone ? ScanMode.ProductCapture : ScanMode.Idle, CapturePhoneAsync);
+        _scanner.SetWorkflow(this, _inventoryActive&&_entryPanel is not null||CanCapturePhone ? ScanMode.ProductCapture : ScanMode.Idle, _entryPanel is not null?CaptureEntryBarcodeAsync:CapturePhoneAsync);
 
     [RelayCommand]
     private void ToggleCapture()
@@ -301,6 +319,14 @@ public sealed partial class ProductsViewModel : ObservableObject
             (fieldCurrent is not null ? !fieldCurrent()||!IsEditorOpen : epoch is null ? !IsEditorOpen || IsScannerEntry : !CanCapturePhone))
             return new ScanOutcome("paused");
         var code = _barcodes.Normalize(raw);
+        if(code.StartsWith("POSLOC:",StringComparison.OrdinalIgnoreCase)&&WarehousingAvailable)
+        {
+            if(await _stockLocations.FindAsync(code) is not{} location)return new("invalid");
+            if(fieldCurrent is not null?!fieldCurrent():epoch is{} current&&(!CanCapturePhone||!_scanner.CanApply(this,current)))return new("paused");
+            _entryLocationId=location.Id;if(IsEditorOpen)Editor.DefaultLocationId=location.Id;
+            else if(fieldCurrent is null&&!await ApplyLocationFilterAsync(location.Id,epoch,location.Name))return new("paused");
+            return new("location_selected",location.Name);
+        }
         if (code.Length is 0 or > Product.MaxBarcodeLength)
         {
             ProductError = LocalizationManager.Instance["Scanner_ProductFields"];
@@ -334,7 +360,8 @@ public sealed partial class ProductsViewModel : ObservableObject
             else OpenNewProduct(code);
             if (gs1?.HasTrackingData() == true && Editor.IsNew)
             {
-                Editor.TrackExpiry = true;
+                if(gs1.Batch is not null||gs1.ExpiryDate is not null||IsPharmacy)Editor.TrackExpiry = true;
+                else if(DeviceTrackingAvailable&&gs1.SerialNumber is{} serial){Editor.TrackSerial=true;Editor.OpeningIdentifiers=serial;}
                 Editor.BatchLot = gs1.Batch ?? "";
                 Editor.BatchExpiry = gs1.ExpiryDate?.ToDateTime(TimeOnly.MinValue);
             }
@@ -400,13 +427,18 @@ public sealed partial class ProductsViewModel : ObservableObject
                 var source=Editor.OpeningStockUnit=="strip"?Editor.UnitsPerStrip:Editor.UsesPackaging&&Editor.OpeningStockUnit==Editor.PurchaseUnit?Editor.UnitsPerPackage:throw new DomainException("Pharmacy_InvalidUnits");
                 if(!int.TryParse(source,out var factor)||factor<=0)throw new DomainException("Pharmacy_InvalidUnits");stock=checked(stock*factor);
             }
+            if(!IsPharmacy&&Editor.IsNew&&stock!=0&&Editor.OpeningStockUnit.Length>0&&Editor.OpeningStockUnit!=(Editor.SellingMethod=="weight"?"kg":Editor.SellingMethod=="volume"?"litre":"piece"))
+            {
+                if(!Editor.UsesPackaging||Editor.OpeningStockUnit!=Editor.PurchaseUnit||!int.TryParse(Editor.UnitsPerPackage,out var factor)||factor<2)throw new DomainException("Measure_InvalidPackage");
+                stock=checked(stock*factor);
+            }
             var assignment = Editor.TrackExpiry && !Editor.IsNew ? ParseOptional(Editor.BatchQuantity) ?? 0m : 0m;
             if (assignment < 0m) throw new DomainException(text["Batch_PositiveQuantity"]);
             var purchaseCost = ParseOptional(Editor.PurchaseCost);
             var code = _barcodes.Normalize(Editor.BarcodeForSave);
             var unit = Editor.SellingMethod=="weight"?Unit.Kilogram:Editor.SellingMethod=="volume"?Unit.Litre:Unit.Piece;
             if(code.Length==0)code="INTERNAL-"+Guid.NewGuid().ToString("N");
-            if (code.Length is 0 or > Product.MaxBarcodeLength || string.IsNullOrWhiteSpace(Editor.Name) || Editor.CategoryId == 0&&!IsPharmacy)
+            if (code.Length is 0 or > Product.MaxBarcodeLength || string.IsNullOrWhiteSpace(Editor.Name) || Editor.CategoryId == 0&&!IsPharmacy&&CatalogSelection is null)
                 throw new DomainException(text["Scanner_ProductFields"]);
             var vatRate = (ParseOptional(Editor.VatPercent) ?? (IsPharmacy ? 0m : (decimal?)null)) / 100m;
             if (vatRate is null or < 0 or > 1)
@@ -417,9 +449,19 @@ public sealed partial class ProductsViewModel : ObservableObject
             SavedProductId = await _uow.ExecuteInTransactionAsync(async token =>
             {
                 var categoryId=Editor.CategoryId;
+                if(CatalogSelection is{} reference)
+                {
+                    if((await _products.GetAllAsync(token)).Any(p=>p.CatalogKey==reference.Key&&p.Model==Editor.Model&&p.Name==Editor.Name&&p.Id!=Editor.Id))throw new DomainException("Scanner_DuplicateBarcode");
+                    if(categoryId==0)
+                    {
+                        var category=(await _categories.GetAllAsync(token)).FirstOrDefault(c=>c.Name.Equals(reference.Category,StringComparison.OrdinalIgnoreCase));
+                        if(category is null){category=new Category(reference.Category);await _categories.AddAsync(category,token);await _uow.SaveChangesAsync(token);}categoryId=category.Id;
+                    }
+                }
                 if(IsPharmacy&&categoryId==0){var category=(await _categories.GetAllAsync(token)).FirstOrDefault(c=>c.Name=="Medicines");if(category is null){category=new Category("Medicines");await _categories.AddAsync(category,token);await _uow.SaveChangesAsync(token);}categoryId=category.Id;}
                 if (await _products.GetByBarcodeAsync(code, token) is { } duplicate && duplicate.Id != Editor.Id)
                     throw new DomainException(text["Scanner_DuplicateBarcode"]);
+                if(Editor.IsNew&&string.IsNullOrWhiteSpace(Editor.Barcode)&&(await _products.SearchByNameAsync(Editor.Name,token)).Any(p=>p.Name.Equals(Editor.Name.Trim(),StringComparison.OrdinalIgnoreCase)&&p.Brand==Editor.Brand&&p.Model==Editor.Model&&p.Unit==unit&&p.UnitsPerPackage==(Editor.UsesPackaging&&int.TryParse(Editor.UnitsPerPackage,out var count)?count:1)))throw new DomainException("Scanner_DuplicateBarcode");
                 if (Editor.TrackExpiry && await _lookup.FindTradeItemAsync(code, token) is { } tradeItem && tradeItem.Id != Editor.Id)
                     throw new DomainException(text["Scanner_DuplicateBarcode"]);
 
@@ -431,11 +473,13 @@ public sealed partial class ProductsViewModel : ObservableObject
                 if (Editor.IsNew)
                 {
                     product = new Product(code, Editor.Name, price, vatRate.Value, unit, Editor.TrackExpiry ? 0m : stock, categoryId);
-                    if(IsPharmacy&&stock==0)product.MarkStockUntracked();
+                    if(Editor.RegistrationId is{} registration)product.SetRegistrationId(registration);
+                    if(!IsPurchaseEntry&&string.IsNullOrWhiteSpace(Editor.Stock))product.MarkStockUntracked();
                     if(!IsPharmacy)product.SetRetailKind(Editor.RetailType=="loose"?"loose":unit==Unit.Piece?"labeled":"loose");
                     product.SetExpiryTracking(Editor.TrackExpiry);
                     product.SetSerialTracking(Editor.TrackSerial, warrantyMonths);
                     if(DeviceTrackingAvailable)product.SetRetailDetails(Editor.Brand,Editor.Model,Editor.Sku);
+                    if(CatalogSelection is{} source){product.SetCatalogKey(source.Key);product.SetCatalogDetails(Editor.CatalogDetails.Length>0?Editor.CatalogDetails:Views.ReferenceText.Format(source.Details));}
                     product.SetImagePath(Editor.ImagePath);
                     product.SetActive(Editor.IsActive);
                     product.SetPurchaseCost(purchaseCost);
@@ -452,7 +496,9 @@ public sealed partial class ProductsViewModel : ObservableObject
                 {
                     product = await _products.GetByIdAsync(Editor.Id!.Value, token)
                                   ?? throw new DomainException("Product not found.");
+                    var previousCode=product.Barcode;
                     product.SetBarcode(code);
+                    if(previousCode!=code&&!previousCode.StartsWith("INTERNAL-",StringComparison.Ordinal))product.AssociateBarcode(previousCode,product.SellingUnit);
                     product.SetName(Editor.Name);
                     product.SetPrice(price);
                     product.SetVatRate(vatRate.Value);
@@ -468,6 +514,7 @@ public sealed partial class ProductsViewModel : ObservableObject
                         _uow.RecordMovement(new StockMovement(product.Id, product.Name, adjustment,
                             StockMovementKind.ManualAdjustment, DateTime.Now));
                     product.SetCategory(categoryId);
+                    product.SetCatalogDetails(Editor.CatalogDetails);
                     product.SetImagePath(Editor.ImagePath);
                     product.SetActive(Editor.IsActive);
                     product.SetPurchaseCost(purchaseCost);
@@ -493,16 +540,35 @@ public sealed partial class ProductsViewModel : ObservableObject
                         product.ConfigureMedicineUnits(Editor.MedicineUnit,stripUnits,ParseOptional(Editor.StripPrice));
                         product.SetDefaultSellingUnit(Editor.DefaultSellingUnit.Length==0?Editor.MedicineUnit:Editor.DefaultSellingUnit);
                     }
-                    product.SetDefaultLocation(Editor.DefaultLocationId==0?null:Editor.DefaultLocationId);
                     product.SetMedicineDetails(Editor.MedicineGeneric,Editor.MedicineStrength,Editor.MedicineForm,Editor.MedicineManufacturer);
                     if(Editor.MedicineReferenceId is{} referenceId)product.LinkMedicine(referenceId);
                     if(product.RequiresPrescription!=Editor.RequiresPrescription || product.RequiresDispensingReference!=Editor.RequiresDispensingReference)
                         product.ReviewDispensingRules(Editor.RequiresPrescription,Editor.RequiresDispensingReference);
-                    if(Editor.IsNew && stock>0 && product.DefaultLocationId is int location)
-                    {
-                        await _uow.SaveChangesAsync(token);
-                        await _stockLocations.PlaceReceivedAsync(product.Id,assigned?.Id,product.BaseStockQuantity,location,token);
-                    }
+                }
+                if(WarehousingAvailable)
+                {
+                    product.SetDefaultLocation(Editor.DefaultLocationId==0?null:Editor.DefaultLocationId);
+                    if(Editor.IsNew&&stock>0&&product.DefaultLocationId is int location){await _uow.SaveChangesAsync(token);await _stockLocations.PlaceReceivedAsync(product.Id,assigned?.Id,product.BaseStockQuantity,location,token);}
+                }
+                var aliases=Editor.AdditionalBarcodes.Where(b=>!string.IsNullOrWhiteSpace(b.Code)).ToArray();
+                if(aliases.GroupBy(b=>_barcodes.Normalize(b.Code)).Any(g=>g.Count()>1))throw new DomainException("Scanner_DuplicateBarcode");
+                foreach(var original in Editor.OriginalBarcodeCodes.Where(c=>!aliases.Any(b=>_barcodes.Normalize(b.Code)==c)))product.RemoveBarcode(original);
+                foreach(var alias in aliases)
+                {
+                    var aliasCode=_barcodes.Normalize(alias.Code);
+                    if(await _ledger.FindUnitAsync(aliasCode,token) is not null)throw new DomainException("Products_BarcodeNotSerial");
+                    if(await _products.GetByBarcodeAsync(aliasCode,token) is{} owner&&owner.Id!=product.Id)throw new DomainException("Scanner_DuplicateBarcode");
+                    if(Editor.OriginalBarcodeCodes.Contains(aliasCode)&&product.Barcodes.Any(b=>b.Code==aliasCode))product.ChangeBarcodeUnit(aliasCode,alias.Unit);
+                    else product.AssociateBarcode(aliasCode,alias.Unit);
+                }
+                foreach(var alias in product.Barcodes)_=product.SellingUnitSize(alias.Unit);
+                if(product.Sku.Length==0)product.SetRetailDetails(product.Brand,product.Model,"SKU-"+product.Id.ToString("D8",CultureInfo.InvariantCulture));
+                if(Editor.IsNew&&product.TrackSerial&&stock>0)
+                {
+                    IReadOnlyList<UnitIdentifiers> identifiers;
+                    try{identifiers=Views.SerialEntryWindow.Parse(Editor.OpeningIdentifiers);}catch(InvalidOperationException){throw new DomainException("Products_OpeningIdentifiers");}
+                    if(identifiers.Count!=stock)throw new DomainException("Products_OpeningIdentifiers");
+                    await _uow.SaveChangesAsync(token);await _ledger.RegisterExistingAsync(product.Id,identifiers,token);
                 }
                 await _ledger.ValidateProductTrackingAsync(product, token);
                 await _uow.SaveChangesAsync(token);
@@ -510,11 +576,19 @@ public sealed partial class ProductsViewModel : ObservableObject
             });
             ProductSaved = true;
             IsEditorOpen = false;
-            if (!IsScannerEntry) await RefreshAsync();
+            if (!IsScannerEntry&&!_saveAndNext) await RefreshAsync();
+            if(_saveAndNext&&!IsScannerEntry)
+            {
+                var category=Editor.CategoryId;var supplier=Editor.SupplierId;var location=Editor.DefaultLocationId;
+                if(SavedProductId is{} id&&await _products.GetByIdAsync(id) is{} added){category=added.CategoryId;var row=new ProductRowViewModel(added,_lowStockThreshold);row.PropertyChanged+=SelectionChanged;Products.Add(row);}
+                OpenNewProduct(null);Editor.CategoryId=category;Editor.SupplierId=supplier;Editor.DefaultLocationId=location;
+                EntryFeedback=text["Settings_Saved"];
+                EntrySaved?.Invoke();
+            }
         }
         catch (Exception ex)
         {
-            ProductError = ex is DomainException ? ex.Message : text["Scanner_ProductSaveError"];
+            ProductError = ex is DomainException ? text[ex.Message] : text["Scanner_ProductSaveError"];
             _sound.PlayWarning();
         }
     }
@@ -572,29 +646,7 @@ public sealed partial class ProductsViewModel : ObservableObject
         }
     }
 
-    [RelayCommand]
-    private async Task ImportProductsAsync()
-    {
-        if (!CanManageStock) return;
-        if (_importDialogOpen) return;
-        _importDialogOpen = true;
-        UpdateInventoryWorkflow();
-        try
-        {
-            if (BulkFiles.PickCsv() is not { } path) return;
-            ImportError = ImportMessage = null;
-            using var reader = System.IO.File.OpenText(path);
-            var count = await _bulk.ImportProductsAsync(reader, photo => _storage.ImportTemplatePhoto(photo, path));
-            ImportMessage = LocalizationManager.Instance.Format("Bulk_ProductsImported", count);
-            await RefreshAsync();
-        }
-        catch (Exception error) { ImportError = error.Message; }
-        finally
-        {
-            _importDialogOpen = false;
-            UpdateInventoryWorkflow();
-        }
-    }
+    [RelayCommand]private Task ImportProductsAsync()=>QuickEntryCommand.ExecuteAsync(null);
 
     [RelayCommand]
     private void EditCategories()
@@ -614,6 +666,9 @@ public sealed partial class ProductsViewModel : ObservableObject
 
     private void LoadCategory(Category? category)
     {
+        CategoryVat=(category?.DefaultVatRate*100m)?.ToString(CultureInfo.InvariantCulture)??"";
+        CategoryMinimum=category?.DefaultMinimumStock?.ToString(CultureInfo.InvariantCulture)??"";
+        CategoryExpiry=category?.DefaultTrackExpiry;CategorySerial=category?.DefaultTrackSerial;
         CategoryName = category?.Name ?? string.Empty;
         var color = CategoryColorConverter.Brush(category?.ColorHex, category?.Id ?? 5).Color;
         CategoryColor = $"#{color.R:X2}{color.G:X2}{color.B:X2}";
@@ -695,6 +750,7 @@ public sealed partial class ProductsViewModel : ObservableObject
                     : new Category(name);
                 category.Rename(name);
                 category.SetColor(color);
+                category.ConfigureDefaults(ParseOptional(CategoryVat)/100m,CategoryExpiry,CategorySerial,ParseOptional(CategoryMinimum));
                 if (imageChanged) category.SetImage(importedFile);
                 if (id is null) await _categories.AddAsync(category, token);
                 await _uow.SaveChangesAsync(token);

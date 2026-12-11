@@ -7,6 +7,7 @@ public sealed partial class PurchasesViewModel
 {
     [ObservableProperty]private string _medicinePurchaseUnit="piece";
     [ObservableProperty]private int _destinationLocationId;
+    [ObservableProperty]private bool _warehousingAvailable;
     private bool _destinationExplicit,_settingDestination;
     [ObservableProperty]private IReadOnlyList<LocationOption> _locationOptions=[];
     public bool ShowMedicinePurchaseUnit=>IsPharmacy&&MedicinePurchaseUnits.Length>1;
@@ -26,7 +27,7 @@ public sealed partial class PurchasesViewModel
     partial void OnDestinationLocationIdChanged(int value){if(!_settingDestination)_destinationExplicit=true;}
     private void ApplyProductDestination(Product? product)
     {
-        if(!IsPharmacy||_destinationExplicit)return;_settingDestination=true;try{DestinationLocationId=product?.DefaultLocationId??0;}finally{_settingDestination=false;}
+        if(!WarehousingAvailable||_destinationExplicit)return;_settingDestination=true;try{DestinationLocationId=product?.DefaultLocationId??0;}finally{_settingDestination=false;}
     }
     private void ResetDestination(){_destinationExplicit=false;ApplyProductDestination(null);}
     public string? MarginWarning
@@ -48,7 +49,7 @@ public sealed partial class PurchasesViewModel
     }
     private async Task<ScanOutcome> SelectDestinationAsync(string code,Guid epoch)
     {
-        if(!IsPharmacy||await stockLocations.FindAsync(code) is not{} location){Error=_text["Pharmacy_SelectStockLocation"];return new("invalid");}
+        if(!WarehousingAvailable||await stockLocations.FindAsync(code) is not{} location){Error=_text["Pharmacy_SelectStockLocation"];return new("invalid");}
         if(!CanAccept()||!scanner.CanApply(this,epoch))return new("paused");await LoadLocationsAsync();if(!CanAccept()||!scanner.CanApply(this,epoch))return new("paused");DestinationLocationId=location.Id;Status=_text["Pharmacy_DestinationSelected"]+": "+location.Name;return new("location_selected",location.Name);
     }
     public sealed record LocationOption(int Id,string Name);

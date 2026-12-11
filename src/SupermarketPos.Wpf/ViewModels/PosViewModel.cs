@@ -100,6 +100,7 @@ public sealed partial class PosViewModel : ObservableObject
             PharmacyWorkspace.Search.Selected+=async match=>await SelectMedicineAsync(match);
             PharmacyWorkspace.Search.BarcodeSubmitted+=async code=>{await _scanner.DispatchPhysicalAsync(code);};
         }
+        if(PharmacyWorkspace is not null)PharmacyWorkspace.WarehousingAvailable=_business.WarehousingAvailable;
         var cats = await _categoryRepo.GetAllAsync();
         var allProducts = await _products.GetAllAsync();
         var digitalCategories = allProducts.Where(p=>p.Kind=="digital").Select(p=>p.CategoryId).Except(allProducts.Where(p=>p.Kind!="digital").Select(p=>p.CategoryId)).ToHashSet();
@@ -111,7 +112,8 @@ public sealed partial class PosViewModel : ObservableObject
         foreach (var line in Lines)
             line.UpdateAvailability(line.Line.Product.Id==0?line.Line.Product:await _products.GetCurrentForRegisterAsync(line.Line.Product.Id));
         _registerProducts=allProducts.Where(p=>p.IsActive&&p.Kind!="digital").ToArray();
-        _registerMetadata=IsPharmacy?await _medicineCatalog.DescribeAsync(_registerProducts):[];
+        _registerMetadata=IsPharmacy||_business.WarehousingAvailable?await _medicineCatalog.DescribeAsync(_registerProducts):[];
+        if(!_business.WarehousingAvailable)_registerMetadata=_registerMetadata.ToDictionary(p=>p.Key,p=>p.Value with{Locations=""});
         if(!Categories.Any(tile=>tile.IsSelected))SelectedCategoryId=0;
         ApplyRegisterFilter();
     }
@@ -294,10 +296,10 @@ public sealed partial class PosViewModel : ObservableObject
         Status = null;
     }
 
-    private void AddProduct(Product product, decimal? quantity, InventoryBatch? batch, string? serial,bool packaged=false)
+    private void AddProduct(Product product, decimal? quantity, InventoryBatch? batch, string? serial,bool packaged=false,string? sellingUnit=null)
     {
         var qty = quantity ?? (product.Unit == Domain.Common.Unit.Kilogram ? 1.000m : 1m);
-        var unit=IsPharmacy?packaged?product.PurchaseUnit:quantity.HasValue?product.SellingUnit:product.DefaultSellingUnit:null;
+        var unit=sellingUnit??(IsPharmacy?packaged?product.PurchaseUnit:quantity.HasValue?product.SellingUnit:product.DefaultSellingUnit:null);
         if(IsPharmacy&&quantity is null)qty=product.SellingUnitSize(unit!);
         var added = _cart.AddOrIncrement(product, qty, batch, serial,packaged,medicineUnit:unit,merge:!product.IsFinancialService);
         if (Lines.FirstOrDefault(item => ReferenceEquals(item.Line, added)) is { } existing)

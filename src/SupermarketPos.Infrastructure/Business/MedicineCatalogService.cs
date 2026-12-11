@@ -120,9 +120,15 @@ public sealed class MedicineCatalogService(PosDbContext db,IAuthService auth)
                 var more=await db.MedicineReferences.AsNoTracking().Where(m=>!ids.Contains(m.Id)&&m.SearchText.Contains(normalized)).OrderBy(m=>m.Name).Select(m=>m.Id).Take(limit-ids.Count).ToListAsync(ct);ids.AddRange(more);
             }
         }
+        if(ids.Count==0&&normalized.Length>=4)
+        {
+            var prefix=normalized[..2];
+            var candidates=await db.MedicineReferences.AsNoTracking().Where(m=>m.SearchText.StartsWith(prefix)).Take(250).Select(m=>new{m.Id,m.SearchText}).ToArrayAsync(ct);
+            ids.AddRange(candidates.Where(m=>SupermarketPos.Domain.Common.ProductSearch.Similar(m.SearchText,normalized)).Take(limit).Select(m=>m.Id));
+        }
         var references=await db.MedicineReferences.AsNoTracking().Where(m=>ids.Contains(m.Id)).ToDictionaryAsync(m=>m.Id,ct);
         var lower=term.ToLowerInvariant();
-        var local=await db.Products.AsNoTracking().Include(p=>p.Batches).Where(p=>p.IsActive&&(p.MedicineReferenceId.HasValue&&ids.Contains(p.MedicineReferenceId.Value)||p.Name.ToLower().Contains(lower)||p.MedicineGeneric.ToLower().Contains(lower)||p.MedicineManufacturer.ToLower().Contains(lower)||p.Barcode==term)).Take(100).ToArrayAsync(ct);
+        var local=await db.Products.AsNoTracking().Include(p=>p.Batches).Where(p=>p.IsActive&&(p.MedicineReferenceId.HasValue&&ids.Contains(p.MedicineReferenceId.Value)||p.Name.ToLower().Contains(lower)||p.MedicineGeneric.ToLower().Contains(lower)||p.MedicineManufacturer.ToLower().Contains(lower)||p.MedicineStrength.ToLower().Contains(lower)||p.Sku.ToLower().Contains(lower)||p.Brand.ToLower().Contains(lower)||p.Model.ToLower().Contains(lower)||p.Barcodes.Any(b=>b.Code==term)||p.Barcode==term)).Take(100).ToArrayAsync(ct);
         var frequent=await db.SaleLines.AsNoTracking().Where(l=>local.Select(p=>p.Id).Contains(l.ProductId)).GroupBy(l=>l.ProductId).Select(g=>new{Id=g.Key,Count=g.Count()}).ToDictionaryAsync(g=>g.Id,g=>g.Count,ct);
         var result=new List<MedicineMatch>();
         foreach(var id in ids)

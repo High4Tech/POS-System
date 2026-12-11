@@ -49,15 +49,22 @@ public sealed class BusinessForm : Grid
     }
     public CheckBox Check(string key, object source, string property)
     {
-        var box = new CheckBox { Margin = new Thickness(0, 8, 0, 6) };
+        var box = new CheckBox { Margin = new Thickness(0, 3, 0, 3), VerticalAlignment=VerticalAlignment.Center };
         box.Content=Label(key);box.HorizontalContentAlignment=HorizontalAlignment.Stretch;
         box.SetBinding(System.Windows.Controls.Primitives.ToggleButton.IsCheckedProperty, new Binding(property) { Source = source, Mode = BindingMode.TwoWay });
-        Add("", box); Register(property, box, key); return box;
+        Add("", box); Register(property, box, key);
+        ((Grid)box.Parent).RowDefinitions[0].SharedSizeGroup=null;
+        return box;
+    }
+    public void SpanRow(FrameworkElement control)
+    {
+        SetColumnSpan((FrameworkElement)control.Parent,_columns);
+        _cells+=_columns-1;
     }
     public ComboBox Select(string key, object source, string property, params (string Code, string Key)[] choices)
     {
         var input = new ComboBox { ItemsSource = choices.Select(c => new Choice(c.Code, LocalizationManager.Instance[c.Key])).ToArray(), DisplayMemberPath = "Name", SelectedValuePath = "Code" };
-        input.SetBinding(System.Windows.Controls.Primitives.Selector.SelectedValueProperty, new Binding(property) { Source = source, Mode = BindingMode.TwoWay });
+        input.SetBinding(System.Windows.Controls.Primitives.Selector.SelectedValueProperty, new Binding(property) { Source = source, Mode = BindingMode.TwoWay,Converter=new Common.RetainSelectionConverter() });
         Add(key, input); Register(property, input, key); return input;
     }
     public void Password(string key, string field, PasswordBox input)

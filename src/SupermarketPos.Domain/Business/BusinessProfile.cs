@@ -10,11 +10,14 @@ public sealed record BusinessProfile
     public string Language { get; init; } = "en";
     public string BusinessType { get; set; } = "other";
     public string MedicineTemplate {get;set;}="none";
+    public string DefaultProductVatPercent{get;set;}="";
     public bool EnableLooseGoods { get; set; }
     public bool EnablePackagedUnits { get; set; }
     public bool EnableDigitalWalletServices { get; set; }
     public bool EnableMobileRecharge { get; set; }
     public bool EnableCatalogImages { get; set; }
+    public bool? EnableWarehousing {get;set;}
+    [JsonIgnore] public bool WarehousingAvailable {get=>EnableWarehousing??IsPharmacy;set=>EnableWarehousing=value;}
     public string RetailTemplate { get; set; } = "none";
     [JsonIgnore] public bool DeviceTrackingAvailable => BusinessType is "electronics" or "mobile";
     [JsonIgnore] public bool DigitalServicesAvailable => DigitalWalletAvailable || MobileRechargeAvailable;
@@ -78,6 +81,7 @@ public sealed record BusinessProfile
     public IReadOnlyDictionary<string, string> FieldErrors(bool required = true)
     {
         var errors = new Dictionary<string, string>();
+        if(DefaultProductVatPercent.Length>0&&(!decimal.TryParse(DefaultProductVatPercent,System.Globalization.NumberStyles.AllowDecimalPoint,System.Globalization.CultureInfo.InvariantCulture,out var productVat)||productVat is <0 or >100))errors[nameof(DefaultProductVatPercent)]="Products_InvalidVat";
         if(MedicineTemplate is not ("none" or "pakistan-drap"))errors[nameof(MedicineTemplate)]="Validation_Choice";
         if(RetailTemplate is not ("none" or "pakistan-tech"))errors[nameof(RetailTemplate)]="Validation_Choice";
         if(BusinessType is not ("other" or "grocery" or "supermarket" or "retail" or "pharmacy" or "electronics" or "mobile"))errors[nameof(BusinessType)]="Validation_Choice";
@@ -129,6 +133,7 @@ public sealed record BusinessProfile
 
     public void ValidateDraft()
     {
+        if(FieldErrors(false).ContainsKey(nameof(DefaultProductVatPercent)))Fail("Products_InvalidVat");
         // Drafts may contain unfinished email/NTN input. Completing setup always performs full validation.
         foreach(var property in typeof(BusinessProfile).GetProperties().Where(p=>p.PropertyType==typeof(string)))
         {

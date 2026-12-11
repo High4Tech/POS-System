@@ -9,31 +9,33 @@ public sealed class ProductRepository : IProductRepository
 {
     private readonly PosDbContext _db;
     public ProductRepository(PosDbContext db) => _db = db;
+    public Task<Product?> GetByRegistrationAsync(Guid id,CancellationToken ct=default)=>_db.Products.AsNoTracking().FirstOrDefaultAsync(p=>p.RegistrationId==id,ct);
 
     public Task<Product?> GetByIdAsync(int id, CancellationToken ct = default) =>
-        _db.Products.Include(p => p.Category).Include(p => p.Batches).FirstOrDefaultAsync(p => p.Id == id, ct);
+        _db.Products.Include(p => p.Category).Include(p => p.Batches).Include(p=>p.Barcodes).FirstOrDefaultAsync(p => p.Id == id, ct);
 
     public Task<Product?> GetCurrentForRegisterAsync(int id, CancellationToken ct = default) =>
-        _db.Products.AsNoTracking().Include(p => p.Batches).FirstOrDefaultAsync(p => p.Id == id, ct);
+        _db.Products.AsNoTracking().Include(p => p.Batches).Include(p=>p.Barcodes).FirstOrDefaultAsync(p => p.Id == id, ct);
 
     public Task<Product?> GetByBarcodeAsync(string barcode, CancellationToken ct = default) =>
-        _db.Products.AsNoTracking().Include(p => p.Batches).FirstOrDefaultAsync(p => p.Barcode == barcode || p.PackageBarcode==barcode, ct);
+        _db.Products.AsNoTracking().Include(p => p.Batches).Include(p=>p.Barcodes).FirstOrDefaultAsync(p => p.Barcode == barcode || p.PackageBarcode==barcode || p.Barcodes.Any(b=>b.Code==barcode), ct);
 
     public Task<Product?> GetByPluAsync(string plu, CancellationToken ct = default) =>
-        _db.Products.AsNoTracking().Include(p => p.Batches).FirstOrDefaultAsync(p =>
+        _db.Products.AsNoTracking().Include(p => p.Batches).Include(p=>p.Barcodes).FirstOrDefaultAsync(p =>
             p.Barcode.Length == 13 && p.Barcode.StartsWith("2") && p.Barcode.Substring(2, 5) == plu, ct);
 
     public async Task<IReadOnlyList<Product>> SearchByNameAsync(string term, CancellationToken ct = default)
     {
         term = (term ?? string.Empty).Trim();
+        var lower=term.ToLowerInvariant();
         return await _db.Products.Include(p => p.Category)
-            .Where(p => p.IsActive && (EF.Functions.Like(p.Name, $"%{term}%") || p.Barcode.StartsWith(term)))
+            .Where(p => p.IsActive && (p.Name.ToLower().Contains(lower) || p.Barcode.StartsWith(term)||p.Barcodes.Any(b=>b.Code==term)||p.Sku.ToLower().Contains(lower)||p.Brand.ToLower().Contains(lower)||p.Model.ToLower().Contains(lower)||p.MedicineGeneric.ToLower().Contains(lower)||p.MedicineManufacturer.ToLower().Contains(lower)||p.MedicineStrength.ToLower().Contains(lower)))
             .OrderBy(p => p.Name)
             .ToListAsync(ct);
     }
 
     public async Task<IReadOnlyList<Product>> GetAllAsync(CancellationToken ct = default) =>
-        await _db.Products.AsNoTracking().Include(p => p.Category).Include(p => p.Batches).OrderBy(p => p.Name).ToListAsync(ct);
+        await _db.Products.AsNoTracking().Include(p => p.Category).Include(p => p.Batches).Include(p=>p.Barcodes).OrderBy(p => p.Name).ToListAsync(ct);
 
     public async Task<IReadOnlyList<Product>> GetByCategoryAsync(int categoryId, CancellationToken ct = default) =>
         await _db.Products.Include(p => p.Category)
@@ -42,7 +44,7 @@ public sealed class ProductRepository : IProductRepository
     public async Task<IReadOnlyList<Product>> GetLowStockAsync(decimal threshold, CancellationToken ct = default)
     {
         // Money/quantity are TEXT in SQLite, so filter the numeric comparison in memory.
-        var all = await _db.Products.AsNoTracking().Include(p => p.Category).Include(p => p.Batches).ToListAsync(ct);
+        var all = await _db.Products.AsNoTracking().Include(p => p.Category).Include(p => p.Batches).Include(p=>p.Barcodes).ToListAsync(ct);
         return all.Where(p => p.StockTracked&&p.AvailableForSale(DateOnly.FromDateTime(DateTime.Today)) <= (p.MinimumStock??threshold))
                   .OrderBy(p => p.StockQuantity).ToList();
     }

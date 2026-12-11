@@ -49,6 +49,10 @@ internal static partial class Program
             var task = Open();
             clock.Stop();
             var popup = Popup();
+            Assert(!Descendants(popup).OfType<DataGrid>().Any()&&!Descendants(popup).OfType<System.Windows.Controls.Primitives.Selector>().Any(),"Shortcut help is a non-selectable list, without table selection");
+            var referenceScroll=(ScrollViewer)popup.FindName("ReferenceScroll");
+            ((TextBlock)popup.FindName("PageSubtitle")).RaiseEvent(new MouseWheelEventArgs(Mouse.PrimaryDevice,0,-120){RoutedEvent=Mouse.PreviewMouseWheelEvent});Pump();
+            Assert(referenceScroll.ScrollableHeight<=0||referenceScroll.VerticalOffset>0,"Wheel over shortcut heading scrolls the reference list");
             var current = Rows(popup, "CurrentTable");
             var other = Rows(popup, "OtherTable");
             Console.WriteLine($"SHORTCUT_AUDIT {page.Name} current={current.Length} other={other.Length} shown={current.Length+other.Length} open_ms={clock.Elapsed.TotalMilliseconds:F1}");
@@ -103,7 +107,7 @@ internal static partial class Program
             more.Focus();
             var chooser = register.SelectCustomerCommand.ExecuteAsync(null);
             Pump();
-            var root = (Panel)window.Content;
+            var root = (Panel)window.FindName("DialogHost");
             var overlay = (Grid)root.Children[root.Children.Count - 1];
             var card = overlay.Children.OfType<Border>().Single();
             var cancel = Descendants(card).OfType<Button>().Single(b => Equals(b.Content, text["Common_Cancel"]));
@@ -121,12 +125,13 @@ internal static partial class Program
         foreach (var (width, height, language) in new[] { (1920, 1080, "en"), (1366, 768, "en"), (1280, 720, "ur") })
         {
             text.SetLanguage(language);
+            window.WindowState = WindowState.Normal;
             window.Width = width;
             window.Height = height;
             Pump();
             var task = Open();
             var popup = Popup();
-            var root = (FrameworkElement)window.Content;
+            var root = (FrameworkElement)window.FindName("DialogHost");
             var card = (Border)popup.Parent;
             var rect = card.TransformToAncestor(root).TransformBounds(new Rect(0, 0, card.ActualWidth, card.ActualHeight));
             Assert(Math.Abs(rect.Left + rect.Right - root.ActualWidth) < 2 && Math.Abs(rect.Top + rect.Bottom - root.ActualHeight) < 2 &&
@@ -212,7 +217,7 @@ internal static partial class Program
             target.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(target)!, 0, key)
             { RoutedEvent = Keyboard.PreviewKeyDownEvent });
         static (string Key, string Action, string Page, string? Availability)[] Rows(ShortcutReference popup, string table) =>
-            ((DataGrid)popup.FindName(table)).Items.Cast<object>().Select(row =>
+            ((ItemsControl)popup.FindName(table)).Items.Cast<object>().Select(row =>
             {
                 string? Read(string property) => (string?)row.GetType().GetProperty(property)!.GetValue(row);
                 return (Read("Shortcut")!, Read("Action")!, Read("Page")!, Read("Availability"));

@@ -22,5 +22,11 @@ public partial class ShortcutReference : UserControl
     }
 
     internal void SetClose(Action close) => _close = close;
+    private void ScrollReference(object sender,System.Windows.Input.MouseWheelEventArgs e)
+    {
+        ScrollBy(e.Delta);
+        e.Handled=true;
+    }
+    internal void ScrollBy(int delta)=>ReferenceScroll.ScrollToVerticalOffset(ReferenceScroll.VerticalOffset-delta);
     private void Close(object sender, RoutedEventArgs e) => _close?.Invoke();
 }

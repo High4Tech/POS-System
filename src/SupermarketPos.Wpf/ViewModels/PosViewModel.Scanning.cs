@@ -130,12 +130,12 @@ public sealed partial class PosViewModel
         if (IsPharmacy && !product.SellingUnitConfigured) { Status=Text["Pharmacy_MissingUnit"]; return new("invalid"); }
         if(IsPharmacy&&product.Unit!=Unit.Piece){Status=Text["Pharmacy_PackedOnly"];return new("invalid",product.Name);}
         var needsLocation=false;
-        if(IsPharmacy&&product.StockTracked){var places=await _stockLocations.StockAsync(product.Id);needsLocation=places.Select(l=>l.Id).Distinct().Count()>1||places.Length>0&&places.Sum(l=>l.BaseQuantity)<product.BaseStockQuantity;if(!CanKeepScan()||epoch is{} active&&!_scanner.CanApply(this,active))return new("paused");}
+        if(IsPharmacy&&_business.WarehousingAvailable&&product.StockTracked){var places=await _stockLocations.StockAsync(product.Id);needsLocation=places.Select(l=>l.Id).Distinct().Count()>1||places.Length>0&&places.Sum(l=>l.BaseQuantity)<product.BaseStockQuantity;if(!CanKeepScan()||epoch is{} active&&!_scanner.CanApply(this,active))return new("paused");}
         if(IsPharmacy&&PharmacyWorkspace is{} workspace&&(needsLocation||product.TrackExpiry||gs1?.HasTrackingData()==true||product.RequiresPrescription||product.RequiresDispensingReference))
         {
             if(workspace.HasPendingEntry)return new ScanOutcome("busy");
             _pharmacyScanned=scanned;
-            await workspace.SelectAsync(new(product.MedicineReferenceId,product.Id,product.Name,"","","","","",product.Barcode,product.UnitPrice,product.StockTracked?product.StockQuantity:null,product.StockTracked?product.StockQuantity>0?"InStock":"OutOfStock":"StockUntracked"),product.Name,code,gs1,match.Packaged);
+            await workspace.SelectAsync(new(product.MedicineReferenceId,product.Id,product.Name,"","","","","",product.Barcode,product.UnitPrice,product.StockTracked?product.StockQuantity:null,product.StockTracked?product.StockQuantity>0?"InStock":"OutOfStock":"StockUntracked"),product.Name,code,gs1,match.Packaged,match.SellingUnit);
             return new ScanOutcome("pending",product.Name);
         }
         _pendingPackage=match.Packaged;
@@ -216,8 +216,8 @@ public sealed partial class PosViewModel
             deviceSerial = unit.Serial;
         }
         if (!CanKeepScan()||epoch is{} final&&!_scanner.CanApply(this,final)) return new ScanOutcome("paused");
-        AddProduct(product, match.Quantity, batch, deviceSerial ?? gs1?.SerialNumber,match.Packaged);
-        if(IsPharmacy)await RefreshLocationLimitsAsync(product.Id);
+        AddProduct(product, match.Quantity, batch, deviceSerial ?? gs1?.SerialNumber,match.Packaged,match.SellingUnit);
+        await RefreshLocationLimitsAsync(product.Id);
         Status = Text.Format("Scanner_Added", match.Product.Name);
         decimal? remaining = product.StockTracked?(batch?.Quantity ?? product.StockQuantity) - QuantityInCart(product.Id, batch?.Id):null;
         StockWarning = remaining == 0m ? Text.Format("Scanner_LastStock", match.Product.Name)

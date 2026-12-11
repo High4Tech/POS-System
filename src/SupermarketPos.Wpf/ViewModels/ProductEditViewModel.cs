@@ -11,9 +11,24 @@ namespace SupermarketPos.Wpf.ViewModels;
 /// <summary>Editable form state for creating or updating a product.</summary>
 public sealed partial class ProductEditViewModel : ObservableObject
 {
+    public ProductEditViewModel()
+    {
+        PropertyChanged+=(_,e)=>{if(e.PropertyName is nameof(Price) or nameof(PurchaseCost) or nameof(VatPercent))OnPropertyChanged(nameof(MarginText));};
+    }
+    public string MarginText=>decimal.TryParse(Price,NumberStyles.AllowDecimalPoint,CultureInfo.InvariantCulture,out var price)&&price>0&&decimal.TryParse(PurchaseCost,NumberStyles.AllowDecimalPoint,CultureInfo.InvariantCulture,out var cost)&&decimal.TryParse(VatPercent,NumberStyles.AllowDecimalPoint,CultureInfo.InvariantCulture,out var vat)&&vat is >=0 and <=100
+        ?LocalizationManager.Instance.Format("Products_Margin",Common.MoneyText.Format(price/(1+vat/100m)-cost),(price/(1+vat/100m)-cost)/(price/(1+vat/100m))*100m):"";
     [ObservableProperty] private bool _isPharmacy;
     [ObservableProperty] private bool _showProductImages;
     public int? Id { get; private set; }
+    [ObservableProperty][NotifyPropertyChangedFor(nameof(ShowCategory))]private bool _categoryFromCatalog;
+    public bool ShowCategory=>!CategoryFromCatalog||!IsNew;
+    [ObservableProperty]private bool _warehousingAvailable;
+    [ObservableProperty]private string _catalogDetails="";
+    [ObservableProperty]private string _openingIdentifiers="";
+    public Guid? RegistrationId{get;set;}
+    public ObservableCollection<ProductBarcodeDraft> AdditionalBarcodes{get;}=[];
+    public HashSet<string> OriginalBarcodeCodes{get;}=new(StringComparer.Ordinal);
+    public BusinessFormChoice[] BarcodeUnits=>new[]{MedicineUnit.Length>0?MedicineUnit:"piece"}.Concat(IsPharmacy&&int.TryParse(UnitsPerStrip,out var strip)&&strip>1?["strip"]:Array.Empty<string>()).Concat(UsesPackaging?[PurchaseUnit]:Array.Empty<string>()).Select(u=>new BusinessFormChoice(u,LocalizationManager.Instance["Measure_"+u])).ToArray();
     private string? _internalBarcode;
     public string BarcodeForSave=>string.IsNullOrWhiteSpace(Barcode)&&_internalBarcode is not null?_internalBarcode:Barcode;
 
@@ -25,6 +40,15 @@ public sealed partial class ProductEditViewModel : ObservableObject
     [ObservableProperty] private string _price = string.Empty;       // KDV-inclusive
     [ObservableProperty] private string _purchaseCost = "";
     [ObservableProperty] private string _vatPercent = "20";
+    private bool _loadingValues;
+    public bool VatOverridden{get;private set;}
+    partial void OnVatPercentChanged(string value){if(!_loadingValues)VatOverridden=true;}
+    public void SetInheritedVat(string value)
+    {
+        if(VatOverridden)return;
+        var loading=_loadingValues;_loadingValues=true;
+        try{VatPercent=value;}finally{_loadingValues=loading;}
+    }
     [ObservableProperty] private bool _isKilogram;
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(UsesPackaging))] private string _sellingMethod="piece";
     [ObservableProperty] private string _unitsPerPackage="1";
@@ -74,6 +98,9 @@ public sealed partial class ProductEditViewModel : ObservableObject
 
     public void LoadNew(int defaultCategoryId, decimal defaultVat)
     {
+        _loadingValues=true;VatOverridden=false;
+        AdditionalBarcodes.Clear();OriginalBarcodeCodes.Clear();CatalogDetails="";OpeningIdentifiers="";RegistrationId=null;
+        CategoryFromCatalog=false;
         LoadPharmacy(null);
         Id = null;
         OnPropertyChanged(nameof(IsNew));
@@ -93,10 +120,14 @@ public sealed partial class ProductEditViewModel : ObservableObject
         BatchExpiry = null;
         UnassignedStock = 0m;
         MedicinePackStrips="";NotifyBatchOptions();DefaultSellingUnit=MedicineUnit;OpeningStockUnit=MedicineUnit;NotifySaleUnits();
+        _loadingValues=false;VatOverridden=false;
     }
 
     public void Load(Product p)
     {
+        _loadingValues=true;
+        AdditionalBarcodes.Clear();OriginalBarcodeCodes.Clear();OpeningIdentifiers="";foreach(var b in p.Barcodes){AdditionalBarcodes.Add(new(){Code=b.Code,Unit=b.Unit});OriginalBarcodeCodes.Add(b.Code);}CatalogDetails=Views.ReferenceText.Format(p.CatalogDetails);
+        CategoryFromCatalog=false;
         Brand=p.Brand;Model=p.Model;Sku=p.Sku;
         LoadPharmacy(p);
         Id = p.Id;
@@ -124,6 +155,7 @@ public sealed partial class ProductEditViewModel : ObservableObject
         BatchExpiry = null;
         UnassignedStock = p.UnassignedStock;
         MedicinePackStrips=UsesStrips&&p.UnitsPerPackage>1?StripsPerPack:"";NotifyBatchOptions();DefaultSellingUnit=p.DefaultSellingUnit;OpeningStockUnit=MedicineUnit;NotifySaleUnits();
+        _loadingValues=false;VatOverridden=true;
     }
 
     private void NotifyBatchOptions()
@@ -132,6 +164,10 @@ public sealed partial class ProductEditViewModel : ObservableObject
         OnPropertyChanged(nameof(CanAssignBatch));
         OnPropertyChanged(nameof(CanRestockNormally));
         OnPropertyChanged(nameof(IsTrackedExisting));
+    }
+    public void RefreshSelections()
+    {
+        foreach(var field in new[]{nameof(SellingMethods),nameof(RetailTypes),nameof(MedicineUnits),nameof(PurchaseUnits),nameof(SaleUnits),nameof(BarcodeUnits),nameof(CategoryId),nameof(SupplierId),nameof(DefaultLocationId),nameof(SellingMethod),nameof(RetailType),nameof(MedicineUnit),nameof(PurchaseUnit),nameof(DefaultSellingUnit),nameof(OpeningStockUnit)})OnPropertyChanged(field);
     }
 
     [RelayCommand]

@@ -1363,4 +1363,25 @@
   <data name="Statement_MoveSaleReturn" xml:space="preserve"><value>Sale return</value></data>
   <data name="Statement_From" xml:space="preserve"><value>From</value></data>
   <data name="Statement_To" xml:space="preserve"><value>To</value></data>
+<data name="Products_SaveNext" xml:space="preserve"><value>Save &amp; Next</value></data><data name="Features_Warehousing" xml:space="preserve"><value>Warehouses, racks and shelves</value></data><data name="Products_QuickEntry" xml:space="preserve"><value>Quick product entry / import</value></data><data name="Products_SaveRows" xml:space="preserve"><value>Save valid rows</value></data><data name="Products_PasteRows" xml:space="preserve"><value>Paste rows</value></data><data name="Products_RowResult" xml:space="preserve"><value>{0} saved · {1} need correction</value></data><data name="Products_PriceRequired" xml:space="preserve"><value>Selling price *</value></data><data name="Products_IgnoreColumn" xml:space="preserve"><value>Ignore column</value></data><data name="Products_NameRequired" xml:space="preserve"><value>Name *</value></data><data name="Products_SelectExactCatalog" xml:space="preserve"><value>Select the exact catalog item before saving.</value></data>
+<data name="Products_AddCatalog" xml:space="preserve"><value>Add from catalog</value></data>
+<data name="Products_SharedDefaults" xml:space="preserve"><value>Shared values</value></data>
+<data name="Products_PreviewRows" xml:space="preserve"><value>Preview rows</value></data>
+<data name="Products_DraftReadError" xml:space="preserve"><value>The entry draft could not be read. It has been kept for recovery.</value></data>
+<data name="Products_DraftWriteError" xml:space="preserve"><value>Draft could not be saved. Keep this screen open until your rows are saved.</value></data>
+<data name="Products_ImportError" xml:space="preserve"><value>Use CSV or XLSX with values only, up to 50,000 rows and 20 MB. Check the file and try again.</value></data>
+<data name="Products_AutomaticLocation" xml:space="preserve"><value>Automatic stock allocation</value></data>
+<data name="Products_Advanced" xml:space="preserve"><value>Additional details</value></data>
+<data name="Products_AdditionalBarcodes" xml:space="preserve"><value>Additional product / pack barcodes (not IMEI or serial numbers)</value></data>
+<data name="Products_AddBarcode" xml:space="preserve"><value>Add barcode</value></data>
+<data name="Products_CategoryDefaults" xml:space="preserve"><value>Category defaults (new products)</value></data>
+<data name="Products_InheritedDefaults" xml:space="preserve"><value>Blank values and indeterminate checks use business defaults. Existing products keep their own settings.</value></data>
+<data name="Products_DuplicateVariant" xml:space="preserve"><value>Create a similar product</value></data>
+<data name="Products_Margin" xml:space="preserve"><value>Margin before expenses: {0} · {1:0.##}%</value></data>
+<data name="Products_BarcodeNotSerial" xml:space="preserve"><value>A serial or IMEI cannot also be a reusable product barcode.</value></data>
+<data name="Products_BusinessTaxDefault" xml:space="preserve"><value>Default product tax % (optional)</value></data>
+<data name="Products_OpeningIdentifiers" xml:space="preserve"><value>Enter one serial / IMEI line for every unit of opening stock.</value></data>
+<data name="Products_StockUnit" xml:space="preserve"><value>Opening stock unit (blank = base unit)</value></data>
+<data name="Products_ImportIdentityRequired" xml:space="preserve"><value>Map a name or barcode column before previewing the import.</value></data>
+<data name="Products_CategoryRequired" xml:space="preserve"><value>Category *</value></data>
 </root>

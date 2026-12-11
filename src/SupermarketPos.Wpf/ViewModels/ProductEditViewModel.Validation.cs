@@ -23,8 +23,8 @@ public sealed partial class ProductEditViewModel:IDataErrorInfo
             case nameof(Barcode):return Barcode.Trim().Length>SupermarketPos.Domain.Entities.Product.MaxBarcodeLength||Barcode.Any(char.IsControl)?text["Pharmacy_InvalidBarcode"]:"";
             case nameof(Price):return Number(Price,IsPharmacy);
             case nameof(VatPercent):return IsPharmacy&&string.IsNullOrWhiteSpace(VatPercent)?"":!decimal.TryParse(VatPercent,NumberStyles.AllowDecimalPoint,CultureInfo.InvariantCulture,out var vat)||vat is <0 or >100?text[string.IsNullOrWhiteSpace(VatPercent)?"Validation_Required":"Products_InvalidVat"]:"";
-            case nameof(Stock):return IsPharmacy&&!IsNew||string.IsNullOrWhiteSpace(Stock)?"":!decimal.TryParse(Stock,NumberStyles.AllowDecimalPoint,CultureInfo.InvariantCulture,out var stock)||stock<0||IsPharmacy&&stock==0||stock!=decimal.Round(stock,SellingMethod is "weight" or "volume"?3:0)?text["Purchase_QuantityInvalid"]:"";
-            case nameof(CategoryId):return CategoryId==0&&!IsPharmacy?text["Validation_Required"]:"";
+            case nameof(Stock):return IsPharmacy&&!IsNew?"":string.IsNullOrWhiteSpace(Stock)?TrackSerial&&IsNew?text["Validation_Required"]:"":!decimal.TryParse(Stock,NumberStyles.AllowDecimalPoint,CultureInfo.InvariantCulture,out var stock)||stock<0||stock!=decimal.Round(stock,SellingMethod is "weight" or "volume"?3:0)?text["Purchase_QuantityInvalid"]:"";
+            case nameof(CategoryId):return CategoryId==0&&!IsPharmacy&&!CategoryFromCatalog?text["Validation_Required"]:"";
             case nameof(WarrantyMonths):return WarrantyEnabled?Number(WarrantyMonths,whole:true):"";
             case nameof(PurchaseCost):return Number(PurchaseCost,true);
             case nameof(MinimumStock):return Number(MinimumStock,true,precision:3);

@@ -20,6 +20,7 @@
 
   <ItemGroup>
     <Using Include="Xunit" />
+    <Compile Include="../../src/SupermarketPos.Wpf/Common/ProductImportFile.cs" Link="ProductImportFile.cs" />
   </ItemGroup>
 
   <ItemGroup>

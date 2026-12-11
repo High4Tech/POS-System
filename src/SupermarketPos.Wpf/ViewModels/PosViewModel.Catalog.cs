@@ -81,6 +81,14 @@ public sealed partial class PosViewModel
     }
     private async Task RefreshLocationLimitsAsync(int productId)
     {
+        foreach(var line in Lines.Where(l=>l.Line.Product.Id==productId))
+        {
+            if(!_business.WarehousingAvailable||!line.Line.Product.StockTracked){line.LocationDescription="";continue;}
+            var stock=await _stockLocations.StockAsync(productId,line.Line.BatchId);
+            line.LocationDescription=line.Line.LocationId is{} selected&&selected>0?stock.FirstOrDefault(s=>s.Id==selected)?.Name??"":
+                string.Join(" · ",stock.Where(s=>s.IsActive).OrderByDescending(s=>s.Id==line.Line.Product.DefaultLocationId).Select(s=>s.Name).Distinct());
+            if(line.LocationDescription.Length==0)line.LocationDescription=Text["Pharmacy_Unassigned"];
+        }
         foreach(var group in Lines.Where(l=>l.Line.Product.Id==productId&&l.Line.LocationId is not null).GroupBy(l=>l.Line.BatchId))
         {
             var places=await _stockLocations.StockAsync(productId,group.Key);

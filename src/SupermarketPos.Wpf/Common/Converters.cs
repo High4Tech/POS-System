@@ -6,6 +6,13 @@ using SupermarketPos.Domain.Entities;
 
 namespace SupermarketPos.Wpf.Common;
 
+// Replacing a choice list briefly clears selection; that is not a user choosing a new value.
+public sealed class RetainSelectionConverter:IValueConverter
+{
+    public object Convert(object value,Type targetType,object? parameter,CultureInfo culture)=>value;
+    public object ConvertBack(object value,Type targetType,object? parameter,CultureInfo culture)=>value is null||ReferenceEquals(value,DependencyProperty.UnsetValue)?Binding.DoNothing:value;
+}
+
 public sealed class ProductTextFontConverter:IValueConverter
 {
     private static readonly FontFamily Latin=new("Segoe UI");

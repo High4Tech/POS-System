@@ -15,7 +15,7 @@ namespace SupermarketPos.Infrastructure.Persistence.Migrations
         protected override void BuildModel(ModelBuilder modelBuilder)
         {
 #pragma warning disable 612, 618
-            modelBuilder.HasAnnotation("ProductVersion", "8.0.34");
+            modelBuilder.HasAnnotation("ProductVersion", "10.0.16");
 
             modelBuilder.Entity("SupermarketPos.Domain.Business.BusinessAudit", b =>
                 {
@@ -62,9 +62,6 @@ namespace SupermarketPos.Infrastructure.Persistence.Migrations
                     b.Property<string>("RecoveryAnswerHash")
                         .HasColumnType("TEXT");
 
-                    b.Property<string>("RecoveryQuestion")
-                        .HasColumnType("TEXT");
-
                     b.Property<int>("RecoveryFailures")
                         .HasColumnType("INTEGER");
 
@@ -72,6 +69,9 @@ namespace SupermarketPos.Infrastructure.Persistence.Migrations
                         .HasColumnType("TEXT");
 
                     b.Property<DateTime?>("RecoveryLockedUntil")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("RecoveryQuestion")
                         .HasColumnType("TEXT");
 
                     b.Property<string>("RecoveryUsername")
@@ -302,6 +302,18 @@ namespace SupermarketPos.Infrastructure.Persistence.Migrations
 
                     b.Property<string>("ColorHex")
                         .HasMaxLength(7)
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal?>("DefaultMinimumStock")
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool?>("DefaultTrackExpiry")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool?>("DefaultTrackSerial")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<decimal?>("DefaultVatRate")
                         .HasColumnType("TEXT");
 
                     b.Property<string>("ImageFileName")
@@ -626,6 +638,12 @@ namespace SupermarketPos.Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("CatalogDetails")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT")
+                        .HasDefaultValue("");
+
                     b.Property<string>("CatalogKey")
                         .IsRequired()
                         .ValueGeneratedOnAdd()
@@ -718,6 +736,9 @@ namespace SupermarketPos.Infrastructure.Persistence.Migrations
                     b.Property<bool>("QuickEntry")
                         .HasColumnType("INTEGER");
 
+                    b.Property<Guid?>("RegistrationId")
+                        .HasColumnType("TEXT");
+
                     b.Property<bool>("RequiresDispensingReference")
                         .HasColumnType("INTEGER");
 
@@ -800,10 +821,6 @@ namespace SupermarketPos.Infrastructure.Persistence.Migrations
                     b.HasIndex("Barcode")
                         .IsUnique();
 
-                    b.HasIndex("CatalogKey")
-                        .IsUnique()
-                        .HasFilter("\"CatalogKey\" <> ''");
-
                     b.HasIndex("CategoryId");
 
                     b.HasIndex("DefaultLocationId");
@@ -814,9 +831,45 @@ namespace SupermarketPos.Infrastructure.Persistence.Migrations
                     b.HasIndex("PackageBarcode")
                         .IsUnique();
 
+                    b.HasIndex("RegistrationId")
+                        .IsUnique();
+
                     b.HasIndex("SupplierId");
 
+                    b.HasIndex("CatalogKey", "Name", "Model")
+                        .IsUnique()
+                        .HasFilter("\"CatalogKey\" <> ''");
+
                     b.ToTable("Products");
+                });
+
+            modelBuilder.Entity("SupermarketPos.Domain.Entities.ProductBarcode", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(512)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("ProductId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Unit")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Code")
+                        .IsUnique();
+
+                    b.HasIndex("ProductId");
+
+                    b.ToTable("ProductBarcodes");
                 });
 
             modelBuilder.Entity("SupermarketPos.Domain.Entities.Purchase", b =>
@@ -1914,6 +1967,15 @@ namespace SupermarketPos.Infrastructure.Persistence.Migrations
                     b.Navigation("Category");
                 });
 
+            modelBuilder.Entity("SupermarketPos.Domain.Entities.ProductBarcode", b =>
+                {
+                    b.HasOne("SupermarketPos.Domain.Entities.Product", null)
+                        .WithMany("Barcodes")
+                        .HasForeignKey("ProductId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("SupermarketPos.Domain.Entities.Purchase", b =>
                 {
                     b.HasOne("SupermarketPos.Domain.Entities.Supplier", null)
@@ -2041,6 +2103,8 @@ namespace SupermarketPos.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("SupermarketPos.Domain.Entities.Product", b =>
                 {
+                    b.Navigation("Barcodes");
+
                     b.Navigation("Batches");
                 });
 

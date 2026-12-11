@@ -4,15 +4,14 @@ using SupermarketPos.Domain.Common;
 
 namespace SupermarketPos.Application.Services;
 
-public sealed record BarcodeMatch(Product Product, decimal? Quantity,bool Packaged=false);
+public sealed record BarcodeMatch(Product Product, decimal? Quantity,bool Packaged=false,string? SellingUnit=null);
 
 public sealed class RegisterBarcodeLookup(IProductRepository products, IBarcodeService barcodes)
 {
     public async Task<BarcodeMatch?> FindGs1Async(Gs1Barcode gs1, CancellationToken ct = default)
     {
         var product = await FindTradeItemAsync(gs1.Gtin, ct);
-        var packaged=product?.PackageBarcode is{} box&&box.PadLeft(14,'0')==gs1.Gtin.PadLeft(14,'0');
-        return product is null ? null : new BarcodeMatch(product,packaged?product.UnitsPerPackage:1m,packaged);
+        return product is null ? null : Match(product,gs1.Gtin,true);
     }
 
     public async Task<Product?> FindTradeItemAsync(string code, CancellationToken ct = default)
@@ -41,8 +40,16 @@ public sealed class RegisterBarcodeLookup(IProductRepository products, IBarcodeS
         var exact = await products.GetByBarcodeAsync(code, ct);
         if (exact is null && AlternateGtin(code) is { } alternate)
             exact = await products.GetByBarcodeAsync(alternate, ct);
-        var packaged=exact?.PackageBarcode is{} box&&(box==code||box==AlternateGtin(code));
-        return exact is null ? null : new BarcodeMatch(exact,packaged?exact.UnitsPerPackage:null,packaged);
+        return exact is null ? null : Match(exact,code);
+    }
+
+    private static BarcodeMatch Match(Product product,string code,bool gs1=false)
+    {
+        bool Same(string? value)=>value==code || value is not null&&value.All(char.IsAsciiDigit)&&code.All(char.IsAsciiDigit)&&value.PadLeft(14,'0')==code.PadLeft(14,'0');
+        var unit=product.Barcodes.FirstOrDefault(b=>Same(b.Code))?.Unit;
+        var packaged=Same(product.PackageBarcode)||unit==product.PurchaseUnit;
+        var sellingUnit=unit??(!packaged&&product.DefaultSellingUnit!=product.SellingUnit?product.SellingUnit:null);
+        return new(product,unit is not null?product.SellingUnitSize(unit):packaged?product.UnitsPerPackage:gs1||product.DefaultSellingUnit!=product.SellingUnit?1m:null,packaged,product.Unit==Unit.Piece?sellingUnit:null);
     }
 
     private string? AlternateGtin(string code)

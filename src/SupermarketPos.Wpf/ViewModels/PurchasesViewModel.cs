@@ -104,7 +104,7 @@ public sealed partial class PurchasesViewModel(
     {
         try
         {
-            var business=(await businessSetup.LoadAsync()).Profile;_packagingEnabled=business.PackagingAvailable;IsPharmacy=business.IsPharmacy;OnPropertyChanged(nameof(IsNotPharmacy));
+            var business=(await businessSetup.LoadAsync()).Profile;_packagingEnabled=business.PackagingAvailable;WarehousingAvailable=business.WarehousingAvailable;IsPharmacy=business.IsPharmacy;OnPropertyChanged(nameof(IsNotPharmacy));
             if(IsPharmacy&&MedicineSearch is null)
             {
                 var search=new MedicineSearchBox(medicineCatalog);
@@ -113,7 +113,7 @@ public sealed partial class PurchasesViewModel(
                 search.BarcodeSubmitted+=async code=>{await scanner.DispatchPhysicalAsync(code);search.Input.Clear();};
                 MedicineSearch=search;
             }
-            if(IsPharmacy)await LoadLocationsAsync();
+            if(WarehousingAvailable)await LoadLocationsAsync();else {LocationOptions=[];ResetDestination();}
             var productId = SelectedProduct?.Id;
             Products = (await products.GetAllAsync()).Where(p=>p.Kind!="digital").ToArray();
             SelectedProduct = Products.FirstOrDefault(product => product.Id == productId);
@@ -341,12 +341,15 @@ public sealed partial class PurchasesViewModel(
 
             var product = match.Product;
             if(product.Kind=="digital"){Warn("Digital_Separate");return new ScanOutcome("invalid");}
-            var quantity = match.Packaged?1m:match.Quantity??1m;
+            var purchaseUnit=IsPharmacy?match.SellingUnit??(match.Packaged?product.PurchaseUnit:product.SellingUnit):null;
+            var quantity = match.Packaged||IsPharmacy&&match.SellingUnit is not null?1m:match.Quantity??1m;
+            var scanCost=match.Packaged?product.PackagePurchaseCost:purchaseUnit is{} selectedUnit?product.PurchaseCost*product.SellingUnitSize(selectedUnit):product.PurchaseCost;
             if(match.Packaged&&!_packagingEnabled){Error=_text["Measure_FeatureDisabled"];return new ScanOutcome("paused");}
             if (product.TrackExpiry)
             {
                 SelectedProduct = product;
                 BuyPackages=match.Packaged;
+                if(purchaseUnit is not null)MedicinePurchaseUnit=purchaseUnit;
                 Quantity = quantity.ToString(CultureInfo.InvariantCulture);
                 BatchLot = gs1?.Batch ?? "";
                 BatchExpiry = gs1?.ExpiryDate?.ToDateTime(TimeOnly.MinValue);
@@ -360,10 +363,10 @@ public sealed partial class PurchasesViewModel(
                 Error = _text["Batch_EnableFirst"];
                 return new ScanOutcome("batch_discrepancy", product.Name);
             }
-            var existing = Draft.FirstOrDefault(row => row.Product.Id == product.Id&&row.Packaged==match.Packaged);
+            var existing = Draft.FirstOrDefault(row => row.Product.Id == product.Id&&row.Packaged==match.Packaged&&row.MedicineUnit==purchaseUnit);
             if (existing is null || product.TrackSerial)
             {
-                if (!AddDraftRow(product, quantity,match.Packaged?product.PackagePurchaseCost:product.PurchaseCost,packaged:match.Packaged)) return new ScanOutcome("paused");
+                if (!AddDraftRow(product, quantity,scanCost,packaged:match.Packaged,medicineUnit:purchaseUnit)) return new ScanOutcome("paused");
             }
             else existing.Quantity += quantity;
             Status = _text.Format("Purchase_ScanAdded", product.Name);
@@ -522,7 +525,7 @@ public sealed partial class PurchasesViewModel(
             if (entry.Units.Count != quantity) { Error = _text["Trade_SerialsPrompt"]; return false; }
             units = entry.Units;
         }
-        var row = new PurchaseDraftRow(product, quantity, FormatCost(cost), lot, expiry, units,packaged,IsPharmacy?medicineUnit??(packaged?product.PurchaseUnit:product.SellingUnit):null,IsPharmacy?DestinationLocationId:null);
+        var row = new PurchaseDraftRow(product, quantity, FormatCost(cost), lot, expiry, units,packaged,IsPharmacy?medicineUnit??(packaged?product.PurchaseUnit:product.SellingUnit):null,WarehousingAvailable?DestinationLocationId:null);
         row.PropertyChanged += OnDraftRowChanged;
         Draft.Add(row);
         UpdateDraft();

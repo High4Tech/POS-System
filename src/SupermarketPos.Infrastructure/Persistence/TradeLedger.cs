@@ -83,6 +83,7 @@ public sealed class TradeLedger(PosDbContext db, IUnitOfWork work) : ITradeLedge
             var unit = new SerializedUnit(productId, input, purchaseId, receivedOn,purchaseCost);
             foreach (var identifier in UnitIdentifiers.Create(unit.Serial, unit.Imei1, unit.Imei2).All)
             {
+                if(await db.Products.AnyAsync(p=>p.Barcode==identifier||p.PackageBarcode==identifier||p.Barcodes.Any(b=>b.Code==identifier),ct))throw new DomainException("Products_BarcodeNotSerial");
                 if (!all.Add(identifier) || db.SerializedUnits.Local.Any(u => u.Serial == identifier || u.Imei1 == identifier || u.Imei2 == identifier) ||
                     await db.SerializedUnits.AnyAsync(u => u.Serial == identifier || u.Imei1 == identifier || u.Imei2 == identifier, ct))
                     throw new DomainException($"Serial or IMEI {identifier} is already registered.");

@@ -31,6 +31,7 @@ public sealed partial class CartLineViewModel : ObservableObject
     public bool NeedsName=>PendingSetup&&Line.Product.Id==0&&Line.Product.MedicineReferenceId is null;
     private bool CanChooseBaseUnit=>PendingSetup&&!Line.Product.StockTracked&&Line.Product.UnitPrice<=0&&Line.Product.UnitsPerStrip<=1&&Line.Product.UnitsPerPackage<=1;
     public decimal? LocationStock{get;private set;}
+    [ObservableProperty]private string _locationDescription="";
 
     public CartLine Line { get; }
 

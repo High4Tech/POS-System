@@ -14,7 +14,7 @@ public sealed partial class ProductsViewModel
     private readonly StockLocationService _stockLocations;
     [ObservableProperty]private string _setupState="all";
     public BusinessForm.Choice[] SetupStates=>new[]{("all","Pos_All"),("ready","Pharmacy_Ready"),("needs","Pharmacy_NeedsSetup")}.Select(c=>new BusinessForm.Choice(c.Item1,Localization.LocalizationManager.Instance[c.Item2])).ToArray();
-    partial void OnSetupStateChanged(string value){ReadyOnly=value=="ready";NeedsSetupOnly=value=="needs";RefreshPharmacyFilter();}
+    partial void OnSetupStateChanged(string value){_setupState=value??"all";ReadyOnly=_setupState=="ready";NeedsSetupOnly=_setupState=="needs";RefreshPharmacyFilter();}
     private bool _quickAddOpen;
     private int? _locationFilterId;
     private HashSet<int>? _locationProductIds;
@@ -55,18 +55,18 @@ public sealed partial class ProductsViewModel
     private long ScopedBatchQuantity(InventoryBatch b)=>_locationBatchQuantities is null?b.BaseQuantity:_locationFilterId==-1?Math.Max(0,b.BaseQuantity-_locationBatchQuantities.GetValueOrDefault(b.Id)):_locationBatchQuantities.GetValueOrDefault(b.Id);
     private long ScopedQuantity(Product p)=>p.TrackExpiry&&(BatchFilter.Length>0||ExpiryState!="all")?p.Batches.Where(MatchesBatch).Sum(ScopedBatchQuantity):_locationQuantities is null?p.BaseStockQuantity:_locationFilterId==-1?Math.Max(0,p.BaseStockQuantity-_locationQuantities.GetValueOrDefault(p.Id)):_locationQuantities.GetValueOrDefault(p.Id);
     partial void OnReadyOnlyChanged(bool value){if(value)NeedsSetupOnly=false;RefreshPharmacyFilter();}
-    partial void OnBatchFilterChanged(string value)=>RefreshPharmacyFilter();
-    partial void OnManufacturerFilterChanged(string value)=>RefreshPharmacyFilter();
-    partial void OnFormFilterChanged(string value)=>RefreshPharmacyFilter();
-    partial void OnBarcodeStateChanged(string value)=>RefreshPharmacyFilter();
+    partial void OnBatchFilterChanged(string value){_batchFilter=value??"";RefreshPharmacyFilter();}
+    partial void OnManufacturerFilterChanged(string value){_manufacturerFilter=value??"";RefreshPharmacyFilter();}
+    partial void OnFormFilterChanged(string value){_formFilter=value??"";RefreshPharmacyFilter();}
+    partial void OnBarcodeStateChanged(string value){_barcodeState=value??"all";RefreshPharmacyFilter();}
     partial void OnSelectedLocationFilterChanged(int value){if(!_applyingLocationFilter)_=ApplyLocationFilterAsync(value);}
     private void RefreshPharmacyFilter(){VisibleProducts.Refresh();OnPropertyChanged(nameof(FilterSummary));}
     public IReadOnlyList<Category> FilterCategories=>new[]{new Category(Localization.LocalizationManager.Instance["Pharmacy_AllCategories"])}.Concat(_categoryList).ToArray();
     public BusinessForm.Choice[] StockStates=>new[]{("all","Pos_All"),("in","Pharmacy_InStock"),("low","Products_LowStock"),("out","Pharmacy_OutOfStock"),("untracked","Pharmacy_StockUntracked")}.Select(c=>new BusinessForm.Choice(c.Item1,Localization.LocalizationManager.Instance[c.Item2])).ToArray();
     public BusinessForm.Choice[] ExpiryStates=>new[]{("all","Pharmacy_AllExpiry"),("expired","Batch_ExpiredStatus"),("soon","Batch_ExpiringSoon"),("valid","Batch_Ready")}.Select(c=>new BusinessForm.Choice(c.Item1,Localization.LocalizationManager.Instance[c.Item2])).ToArray();
     partial void OnFilterCategoryIdChanged(int value)=>RefreshPharmacyFilter();
-    partial void OnStockStateChanged(string value)=>RefreshPharmacyFilter();
-    partial void OnExpiryStateChanged(string value)=>RefreshPharmacyFilter();
+    partial void OnStockStateChanged(string value){_stockState=value??"all";RefreshPharmacyFilter();}
+    partial void OnExpiryStateChanged(string value){_expiryState=value??"all";RefreshPharmacyFilter();}
     private bool MatchesPharmacyFilters(ProductRowViewModel row)
     {
         var p=row.Product;var today=DateOnly.FromDateTime(DateTime.Today);var available=p.AvailableForSale(today);
@@ -77,7 +77,7 @@ public sealed partial class ProductsViewModel
     }
     private async Task<SupermarketPos.Infrastructure.Scanning.ScanOutcome> FilterLocationAsync(string code,Guid? epoch=null)
     {
-        if(!IsPharmacy||await _stockLocations.FindAsync(code) is not{} location){ProductError=Localization.LocalizationManager.Instance["Pharmacy_SelectStockLocation"];return new("invalid");}
+        if(!WarehousingAvailable||await _stockLocations.FindAsync(code) is not{} location){ProductError=Localization.LocalizationManager.Instance["Pharmacy_SelectStockLocation"];return new("invalid");}
         if(!await ApplyLocationFilterAsync(location.Id,epoch,location.Name))return new("paused");return new("location_selected",location.Name);
     }
     private async Task<bool> ApplyLocationFilterAsync(int id,Guid? epoch=null,string? name=null)
@@ -101,7 +101,7 @@ public sealed partial class ProductsViewModel
     partial void OnNeedsSetupOnlyChanged(bool value){if(value)ReadyOnly=false;RefreshPharmacyFilter();}
     [RelayCommand]private async Task ManageStockLocationsAsync()
     {
-        if(!IsPharmacy)return;_quickAddOpen=true;UpdateInventoryWorkflow();Action close=()=>{};
+        if(!WarehousingAvailable)return;_quickAddOpen=true;UpdateInventoryWorkflow();Action close=()=>{};
         try{await InAppDialog.ShowAsync(new StockLocationsPanel(_stockLocations,_products,_storage,()=>close()),c=>close=c,contentWidth:1000);}
         finally{_quickAddOpen=false;UpdateInventoryWorkflow();await RefreshAsync();}
     }
@@ -126,7 +126,7 @@ public sealed partial class ProductsViewModel
     {
         if(!IsPharmacy||MedicineNameSearch is not null)return;
         var editor=new MedicineSearchBox(_medicineCatalog);editor.Input.SetBinding(TextBox.TextProperty,new System.Windows.Data.Binding(nameof(Editor.Name)){Source=Editor,Mode=System.Windows.Data.BindingMode.TwoWay,UpdateSourceTrigger=System.Windows.Data.UpdateSourceTrigger.PropertyChanged,ValidatesOnDataErrors=true});
-        editor.Selected+=async match=>{if(match.ProductId is{} id)await OpenProductAsync(id);else{Editor.MedicineReferenceId=match.ReferenceId;Editor.Name=match.Name;Editor.MedicineGeneric=match.GenericName;Editor.MedicineStrength=match.Strength;Editor.MedicineForm=match.Formulation;Editor.MedicineManufacturer=match.Manufacturer;
+        editor.Selected+=async match=>{if(match.ProductId is{} id)await OpenExistingForAssociationAsync(id);else{Editor.MedicineReferenceId=match.ReferenceId;Editor.Name=match.Name;Editor.MedicineGeneric=match.GenericName;Editor.MedicineStrength=match.Strength;Editor.MedicineForm=match.Formulation;Editor.MedicineManufacturer=match.Manufacturer;
             if(Editor.MedicineUnit.Length==0)
             {
                 var form=match.Formulation.Trim().ToLowerInvariant();

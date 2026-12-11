@@ -1363,4 +1363,25 @@
   <data name="Statement_MoveSaleReturn" xml:space="preserve"><value>فروخت کی واپسی</value></data>
   <data name="Statement_From" xml:space="preserve"><value>سے</value></data>
   <data name="Statement_To" xml:space="preserve"><value>تک</value></data>
+<data name="Products_SaveNext" xml:space="preserve"><value>محفوظ کریں اور اگلی پروڈکٹ</value></data><data name="Features_Warehousing" xml:space="preserve"><value>گودام، ریک اور شیلف</value></data><data name="Products_QuickEntry" xml:space="preserve"><value>فوری پروڈکٹ اندراج / درآمد</value></data><data name="Products_SaveRows" xml:space="preserve"><value>درست قطاریں محفوظ کریں</value></data><data name="Products_PasteRows" xml:space="preserve"><value>قطاریں پیسٹ کریں</value></data><data name="Products_RowResult" xml:space="preserve"><value>{0} محفوظ · {1} کو درست کریں</value></data><data name="Products_PriceRequired" xml:space="preserve"><value>فروخت کی قیمت *</value></data><data name="Products_IgnoreColumn" xml:space="preserve"><value>کالم نظر انداز کریں</value></data><data name="Products_NameRequired" xml:space="preserve"><value>نام *</value></data><data name="Products_SelectExactCatalog" xml:space="preserve"><value>محفوظ کرنے سے پہلے درست پروڈکٹ منتخب کریں۔</value></data>
+<data name="Products_AddCatalog" xml:space="preserve"><value>کیٹلاگ سے شامل کریں</value></data>
+<data name="Products_SharedDefaults" xml:space="preserve"><value>مشترکہ معلومات</value></data>
+<data name="Products_PreviewRows" xml:space="preserve"><value>قطاروں کا پیش منظر</value></data>
+<data name="Products_DraftReadError" xml:space="preserve"><value>اندراج کا مسودہ نہیں پڑھا جا سکا۔ اسے بازیابی کے لیے رکھا گیا ہے۔</value></data>
+<data name="Products_DraftWriteError" xml:space="preserve"><value>مسودہ محفوظ نہیں ہوا۔ قطاریں محفوظ ہونے تک یہ سکرین کھلی رکھیں۔</value></data>
+<data name="Products_ImportError" xml:space="preserve"><value>صرف ویلیوز والی CSV یا XLSX فائل استعمال کریں، زیادہ سے زیادہ 50,000 قطاریں اور 20 MB۔</value></data>
+<data name="Products_AutomaticLocation" xml:space="preserve"><value>اسٹاک کی خودکار تقسیم</value></data>
+<data name="Products_Advanced" xml:space="preserve"><value>مزید تفصیلات</value></data>
+<data name="Products_AdditionalBarcodes" xml:space="preserve"><value>مزید پروڈکٹ یا پیک بارکوڈ (IMEI یا سیریل نمبر نہیں)</value></data>
+<data name="Products_AddBarcode" xml:space="preserve"><value>بارکوڈ شامل کریں</value></data>
+<data name="Products_CategoryDefaults" xml:space="preserve"><value>زمرے کی طے شدہ معلومات (نئی مصنوعات)</value></data>
+<data name="Products_InheritedDefaults" xml:space="preserve"><value>خالی معلومات اور غیر متعین چیک کاروبار کی طے شدہ ترتیب استعمال کرتے ہیں۔ موجودہ مصنوعات کی ترتیبات برقرار رہتی ہیں۔</value></data>
+<data name="Products_DuplicateVariant" xml:space="preserve"><value>ملتی جلتی پروڈکٹ بنائیں</value></data>
+<data name="Products_Margin" xml:space="preserve"><value>اخراجات سے پہلے مارجن: {0} · {1:0.##}%</value></data>
+<data name="Products_BarcodeNotSerial" xml:space="preserve"><value>سیریل یا IMEI کو عام پروڈکٹ بارکوڈ کے طور پر استعمال نہیں کیا جا سکتا۔</value></data>
+<data name="Products_BusinessTaxDefault" xml:space="preserve"><value>مصنوعات کا طے شدہ ٹیکس فیصد (اختیاری)</value></data>
+<data name="Products_OpeningIdentifiers" xml:space="preserve"><value>ابتدائی اسٹاک کے ہر یونٹ کے لیے سیریل یا IMEI کی ایک لائن درج کریں۔</value></data>
+<data name="Products_StockUnit" xml:space="preserve"><value>ابتدائی اسٹاک کا یونٹ (خالی = بنیادی یونٹ)</value></data>
+<data name="Products_ImportIdentityRequired" xml:space="preserve"><value>درآمد کا پیش منظر دیکھنے سے پہلے نام یا بارکوڈ کا کالم منتخب کریں۔</value></data>
+<data name="Products_CategoryRequired" xml:space="preserve"><value>زمرہ *</value></data>
 </root>

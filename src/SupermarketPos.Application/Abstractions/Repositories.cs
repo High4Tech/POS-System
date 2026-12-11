@@ -5,6 +5,7 @@ namespace SupermarketPos.Application.Abstractions;
 public interface IProductRepository
 {
     Task<Product?> GetByIdAsync(int id, CancellationToken ct = default);
+    async Task<Product?> GetByRegistrationAsync(Guid id,CancellationToken ct=default)=>(await GetAllAsync(ct)).FirstOrDefault(p=>p.RegistrationId==id);
     Task<Product?> GetCurrentForRegisterAsync(int id, CancellationToken ct = default);
     Task<Product?> GetByBarcodeAsync(string barcode, CancellationToken ct = default);
     /// <summary>Find a weighed product by the PLU embedded in a variable-measure barcode.</summary>

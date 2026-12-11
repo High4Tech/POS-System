@@ -84,7 +84,7 @@ public partial class BusinessSettingsWindow : Window
     private async Task SaveProfile()
     {
         var previous=(await _setup.LoadAsync()).Profile;
-        if(_shell.HasPendingWork&&(previous.BusinessType!=_profile.BusinessType||previous.EnableLooseGoods!=_profile.EnableLooseGoods||previous.EnablePackagedUnits!=_profile.EnablePackagedUnits||previous.EnableDigitalWalletServices!=_profile.EnableDigitalWalletServices||previous.EnableMobileRecharge!=_profile.EnableMobileRecharge))throw new CommercialException("Updates_FinishDrafts");
+        if(_shell.HasPendingWork&&(previous.BusinessType!=_profile.BusinessType||previous.EnableLooseGoods!=_profile.EnableLooseGoods||previous.EnablePackagedUnits!=_profile.EnablePackagedUnits||previous.EnableDigitalWalletServices!=_profile.EnableDigitalWalletServices||previous.EnableMobileRecharge!=_profile.EnableMobileRecharge||previous.WarehousingAvailable!=_profile.WarehousingAvailable))throw new CommercialException("Updates_FinishDrafts");
         var db=Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<PosDbContext>(_provider);
         var s=await db.Settings.SingleAsync();
         await _setup.CompleteAsync(_profile,null,null);
@@ -267,4 +267,3 @@ public partial class BusinessSettingsWindow : Window
     private sealed class ActivationInput{public string Key{get;set;}="";public string Label{get;set;}=Environment.MachineName;}
     private sealed class TaxPriceInput{public bool Apply{get;set;}public bool Exclusive{get;set;}public decimal Price{get;set;}}
 }
-

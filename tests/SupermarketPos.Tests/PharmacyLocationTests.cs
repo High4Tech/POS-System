@@ -19,24 +19,25 @@ public sealed class PharmacyLocationTests
     {
         using var db=new TestDb();var (locations,_,_,p)=await Setup(db);var rack=await locations.SaveLocationAsync("Rack A");var barcode=rack.Barcode;Assert.StartsWith("POSLOC:",barcode);var shelf=await locations.SaveLocationAsync("Shelf 1",rack.Id);await locations.SaveLocationAsync("Renamed",id:rack.Id);Assert.Equal(barcode,(await locations.FindAsync(barcode))!.Barcode);Assert.Throws<DomainException>(()=>p.SetBarcode(barcode));await Assert.ThrowsAsync<DomainException>(()=>locations.SaveLocationAsync("Invalid child",shelf.Id));Assert.Equal(2,await db.Context.StockLocations.CountAsync());
     }
-    [Fact]public async Task MultiLocationSaleRequiresSourceAndRollsBackOnShortage()
+    [Fact]public async Task MultiLocationSaleAllocatesAutomaticallyAndRollsBackOnExplicitSourceShortage()
     {
         using var db=new TestDb();var (locations,sales,user,p)=await Setup(db);var a=await locations.SaveLocationAsync("A");var b=await locations.SaveLocationAsync("B");await locations.AssignOpeningAsync(p.Id,null,a.Id,10,"Count A");await locations.AssignOpeningAsync(p.Id,null,b.Id,20,"Count B");
-        var cart=new Cart();cart.AddOrIncrement(p,2);await Assert.ThrowsAsync<DomainException>(()=>sales.CheckoutAsync(cart,new CashPayment(20,20),user));Assert.Empty(db.Context.Sales);Assert.Equal(30,(await db.Context.Products.SingleAsync()).StockQuantity);
-        p=await db.Context.Products.SingleAsync();cart.Clear();cart.AddOrIncrement(p,2,locationId:a.Id);var sale=await sales.CheckoutAsync(cart,new CashPayment(20,20),user);Assert.Equal("A",sale.Lines.Single().StockLocation);Assert.Equal(28,p.StockQuantity);Assert.Equal(8,(await locations.StockAsync(p.Id)).Single(l=>l.Id==a.Id).BaseQuantity);
-        cart.Clear();cart.AddOrIncrement(p,9,locationId:a.Id);await Assert.ThrowsAsync<DomainException>(()=>sales.CheckoutAsync(cart,new CashPayment(90,90),user));Assert.Equal(28,(await db.Context.Products.SingleAsync()).StockQuantity);Assert.Single(db.Context.Sales);
+        var cart=new Cart();cart.AddOrIncrement(p,2);var automatic=await sales.CheckoutAsync(cart,new CashPayment(20,20),user);Assert.Equal("A",automatic.Lines.Single().StockLocation);Assert.Equal(28,p.StockQuantity);
+        cart.Clear();cart.AddOrIncrement(p,2,locationId:a.Id);var sale=await sales.CheckoutAsync(cart,new CashPayment(20,20),user);Assert.Equal("A",sale.Lines.Single().StockLocation);Assert.Equal(26,p.StockQuantity);Assert.Equal(6,(await locations.StockAsync(p.Id)).Single(l=>l.Id==a.Id).BaseQuantity);
+        cart.Clear();cart.AddOrIncrement(p,9,locationId:a.Id);await Assert.ThrowsAsync<DomainException>(()=>sales.CheckoutAsync(cart,new CashPayment(90,90),user));Assert.Equal(26,(await db.Context.Products.SingleAsync()).StockQuantity);Assert.Equal(2,await db.Context.Sales.CountAsync());
+        p=await db.Context.Products.SingleAsync();cart.Clear();cart.AddOrIncrement(p,25);var split=await sales.CheckoutAsync(cart,new CashPayment(250,250),user);Assert.Contains("A",split.Lines.Single().StockLocation);Assert.Contains("B",split.Lines.Single().StockLocation);Assert.Equal(1,(await db.Context.Products.SingleAsync()).StockQuantity);Assert.Equal(1,(await locations.StockAsync(p.Id)).Sum(l=>l.BaseQuantity));
     }
     [Fact]public async Task ReceivingOneOuterPackCreatesThirtyBaseUnitsInSelectedShelfOnlyOnce()
     {
         using var db=new TestDb();var (locations,_,user,p)=await Setup(db);p.SetStock(0);p.ConfigurePackaging("pack",30,null,null,250,null);p.ConfigureMedicineUnits("tablet",10,90);await db.Context.SaveChangesAsync();var shelf=await locations.SaveLocationAsync("Receiving shelf");var purchases=new PurchaseService(new ProductRepository(db.Context),new PurchaseRepository(db.Context),new UnitOfWork(db.Context),locations:locations);var supplier=await purchases.AddSupplierAsync("Supplier");var confirmation=Guid.NewGuid();var item=new SupermarketPos.Application.Abstractions.PurchaseItem(p.Id,1,180,MedicineUnit:"pack",LocationId:shelf.Id);
         var purchase=await purchases.ReceiveAsync(supplier.Id,"INV1",DateTime.Today,null,[item],user,confirmation);await purchases.ReceiveAsync(supplier.Id,"INV1",DateTime.Today,null,[item],user,confirmation);Assert.Equal(30,p.StockQuantity);Assert.Equal(30,(await locations.StockAsync(p.Id)).Single().BaseQuantity);Assert.Equal(6,p.PurchaseCost);Assert.Equal("Receiving shelf",purchase.Lines.Single().StockLocation);Assert.Single(db.Context.Purchases);
     }
-    [Fact]public async Task DefaultShelfDoesNotInventStockAndPartialAssignmentNeedsExplicitSaleSource()
+    [Fact]public async Task DefaultShelfDoesNotInventStockAndAutomaticSaleUsesOnlyRecordedPlacements()
     {
         using var db=new TestDb();var (locations,sales,user,p)=await Setup(db);var rack=await locations.SaveLocationAsync("Rack");var shelf=await locations.SaveLocationAsync("Shelf",rack.Id);p.SetDefaultLocation(shelf.Id);p.SetMedicineDetails("Ingredient","10 mg","Tablet","Local company");await db.Context.SaveChangesAsync();
         Assert.Empty(await locations.StockAsync(p.Id));Assert.Equal(30,p.StockQuantity);Assert.Contains(p.Id,await locations.ProductIdsAtAsync(rack.Id));
         await locations.AssignOpeningAsync(p.Id,null,shelf.Id,10,"Counted ten on this shelf");Assert.Equal(10,(await locations.QuantitiesAtAsync(rack.Id))[p.Id]);Assert.Equal(10,(await locations.QuantitiesAtAsync(null))[p.Id]);
-        var cart=new Cart();cart.AddOrIncrement(p,1);await Assert.ThrowsAsync<DomainException>(()=>sales.CheckoutAsync(cart,new CashPayment(10,10),user));Assert.Empty(db.Context.Sales);
+        var cart=new Cart();cart.AddOrIncrement(p,1);var sale=await sales.CheckoutAsync(cart,new CashPayment(10,10),user);Assert.Equal("Rack / Shelf",sale.Lines.Single().StockLocation);Assert.Equal(9,(await locations.QuantitiesAtAsync(rack.Id))[p.Id]);Assert.Equal(29,(await db.Context.Products.SingleAsync()).StockQuantity);
         Assert.Equal("Ingredient",(await db.Context.Products.AsNoTracking().SingleAsync()).MedicineGeneric);
     }
     [Fact]public async Task ChangedMedicinePackSizeRejectsReceivingDraftWithoutChangingStock()

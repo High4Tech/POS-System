@@ -22,6 +22,7 @@ public sealed class PosDbContext : DbContext
     public PosDbContext(DbContextOptions<PosDbContext> options) : base(options) { }
 
     public DbSet<Product> Products => Set<Product>();
+    public DbSet<ProductBarcode> ProductBarcodes => Set<ProductBarcode>();
     public DbSet<InventoryBatch> InventoryBatches => Set<InventoryBatch>();
     public DbSet<Category> Categories => Set<Category>();
     public DbSet<User> Users => Set<User>();
@@ -55,6 +56,7 @@ public sealed class PosDbContext : DbContext
 
     protected override void OnModelCreating(ModelBuilder b)
     {
+        b.Entity<ProductBarcode>(e=>{e.HasIndex(p=>p.Code).IsUnique();e.Property(p=>p.Code).HasMaxLength(Product.MaxBarcodeLength);e.Property(p=>p.Unit).HasMaxLength(24);});
         b.Entity<CustomerCreditMovement>(e=>{e.HasIndex(m=>m.ConfirmationId).IsUnique();e.HasIndex(m=>m.SaleReturnId);e.Property(m=>m.Amount).HasColumnType("TEXT");e.HasOne<SaleReturn>().WithMany().HasForeignKey(m=>m.SaleReturnId).OnDelete(DeleteBehavior.Restrict);e.HasOne<Sale>().WithMany().HasForeignKey(m=>m.TargetSaleId).OnDelete(DeleteBehavior.Restrict);});
         b.Entity<DeviceReturnRelease>(e=>{e.HasIndex(r=>r.ConfirmationId).IsUnique();e.HasIndex(r=>r.SaleLineId).IsUnique();e.HasOne<SaleReturn>().WithMany().HasForeignKey(r=>r.SaleReturnId).OnDelete(DeleteBehavior.Restrict);e.HasOne<SaleLine>().WithMany().HasForeignKey(r=>r.SaleLineId).OnDelete(DeleteBehavior.Restrict);e.HasOne<SerializedUnit>().WithMany().HasForeignKey(r=>r.SerializedUnitId).OnDelete(DeleteBehavior.Restrict);});
         b.Entity<SerializedUnit>().Property(u=>u.PurchaseCost).HasColumnType("TEXT");
@@ -89,6 +91,7 @@ public sealed class PosDbContext : DbContext
 
         b.Entity<Category>(e =>
         {
+            e.Property(c=>c.DefaultVatRate).HasColumnType("TEXT");e.Property(c=>c.DefaultMinimumStock).HasColumnType("TEXT");
             e.HasKey(c => c.Id);
             e.Property(c => c.Name).IsRequired().HasMaxLength(100);
             e.Property(c => c.ColorHex).HasMaxLength(7);
@@ -101,7 +104,11 @@ public sealed class PosDbContext : DbContext
             e.Property(p=>p.Kind).HasMaxLength(16).HasDefaultValue("labeled");
             e.Property(p=>p.ServiceType).HasMaxLength(16).HasDefaultValue("SERVICE");
             e.Property(p=>p.CatalogKey).HasMaxLength(120).HasDefaultValue("");
-            e.HasIndex(p=>p.CatalogKey).IsUnique().HasFilter("\"CatalogKey\" <> ''");
+            e.HasIndex(p=>new{p.CatalogKey,p.Name,p.Model}).IsUnique().HasFilter("\"CatalogKey\" <> ''");
+            e.Property(p=>p.CatalogDetails).HasDefaultValue("");
+            e.HasIndex(p=>p.RegistrationId).IsUnique();
+            e.HasMany(p=>p.Barcodes).WithOne().HasForeignKey(p=>p.ProductId).OnDelete(DeleteBehavior.Cascade);
+            e.Navigation(p=>p.Barcodes).HasField("_barcodes").UsePropertyAccessMode(PropertyAccessMode.Field);
             e.Property(p=>p.StockTracked).HasDefaultValue(true).HasSentinel(true);
             e.Property(p=>p.SellingUnit).HasDefaultValue("piece");e.Property(p=>p.UnitsPerStrip).HasDefaultValue(1);e.Property(p=>p.StripSellingPrice).HasColumnType("TEXT");
             e.HasIndex(p=>p.MedicineReferenceId).IsUnique();

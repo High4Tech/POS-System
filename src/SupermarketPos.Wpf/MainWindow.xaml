@@ -5,7 +5,7 @@
         xmlns:views="clr-namespace:SupermarketPos.Wpf.Views"
         xmlns:common="clr-namespace:SupermarketPos.Wpf.Common"
         Height="820" Width="1320" Style="{StaticResource CaptionWindow}"
-        WindowStartupLocation="CenterScreen"
+        WindowStartupLocation="CenterScreen" WindowState="Maximized"
         Background="{StaticResource BgBrush}"
         Icon="Assets/app.ico"
         FlowDirection="{Binding FlowDirection, Source={x:Static loc:LocalizationManager.Instance}}"
@@ -81,7 +81,7 @@
               </DockPanel>
             </Border>
             <!-- Content -->
-            <Grid Grid.Row="1">
+            <Grid x:Name="DialogHost" Grid.Row="1">
                 <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
                 <StackPanel>
                     <TextBlock Text="{Binding ShortcutHint}" TextWrapping="Wrap" Margin="16,8,16,0"

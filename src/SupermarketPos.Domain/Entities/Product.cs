@@ -13,6 +13,35 @@ public sealed class Product
     public int? ServiceProviderId { get; private set; }
     public int? ServicePackageId { get; private set; }
     public string CatalogKey { get; private set; } = "";
+    public string CatalogDetails { get; private set; } = "";
+    public Guid? RegistrationId{get;private set;}
+    public void SetRegistrationId(Guid id){if(id==Guid.Empty||RegistrationId is not null&&RegistrationId!=id)throw new DomainException("Validation_Text");RegistrationId=id;}
+    public void SetCatalogDetails(string details)
+    {
+        if(details.Length>65536)throw new DomainException("Validation_Text");
+        CatalogDetails=details;
+    }
+    private readonly List<ProductBarcode> _barcodes=[];
+    public IReadOnlyList<ProductBarcode> Barcodes=>_barcodes;
+    public void AssociateBarcode(string code,string unit)
+    {
+        code=code.Trim();_=SellingUnitSize(unit);
+        if(code.Length is 0 or >MaxBarcodeLength || code.Any(char.IsControl) || code.StartsWith("POSLOC:",StringComparison.OrdinalIgnoreCase)||code.StartsWith("INTERNAL-",StringComparison.OrdinalIgnoreCase))throw new DomainException("Validation_Text");
+        if(code==Barcode&&unit==SellingUnit || code==PackageBarcode&&unit==PurchaseUnit)return;
+        if(code==Barcode || code==PackageBarcode)throw new DomainException("Scanner_DuplicateBarcode");
+        if(_barcodes.FirstOrDefault(b=>b.Code==code) is{} existing)
+        {if(existing.Unit!=unit)throw new DomainException("Scanner_DuplicateBarcode");return;}
+        _barcodes.Add(new(code,unit));
+        StockRevision++;
+    }
+    public void RemoveBarcode(string code){if(_barcodes.RemoveAll(b=>b.Code==code)>0)StockRevision++;}
+    public void ChangeBarcodeUnit(string code,string unit)
+    {
+        _=SellingUnitSize(unit);
+        if(code==Barcode&&unit!=SellingUnit||code==PackageBarcode&&unit!=PurchaseUnit)throw new DomainException("Scanner_DuplicateBarcode");
+        var link=_barcodes.SingleOrDefault(b=>b.Code==code)??throw new DomainException("Scanner_DuplicateBarcode");
+        if(link.Unit!=unit){link.SetUnit(unit);StockRevision++;}
+    }
     public bool QuickEntry { get; private set; }
     public bool IsFinancialService => Kind=="digital"&&ServiceType!="SERVICE";
     public void SetRetailKind(string kind)

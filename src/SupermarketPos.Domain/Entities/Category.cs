@@ -8,6 +8,17 @@ public sealed class Category
     public string Name { get; private set; } = string.Empty;
     public string? ColorHex { get; private set; }
     public string? ImageFileName { get; private set; }
+    public decimal? DefaultVatRate { get; private set; }
+    public bool? DefaultTrackExpiry { get; private set; }
+    public bool? DefaultTrackSerial { get; private set; }
+    public decimal? DefaultMinimumStock { get; private set; }
+
+    public void ConfigureDefaults(decimal? vat, bool? expiry, bool? serial, decimal? minimumStock)
+    {
+        if(vat is <0 or >1 || minimumStock is <0 || expiry==true&&serial==true)
+            throw new DomainException("Validation_Text");
+        DefaultVatRate=vat;DefaultTrackExpiry=expiry;DefaultTrackSerial=serial;DefaultMinimumStock=minimumStock;
+    }
 
     private Category() { } // EF
 
