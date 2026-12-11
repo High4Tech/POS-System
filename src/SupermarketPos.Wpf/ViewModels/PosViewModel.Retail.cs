@@ -22,8 +22,8 @@ public sealed partial class PosViewModel
     public string QuickAddCaption=>Text.Format("Retail_AddNamed",SearchText.Trim());
     public ObservableCollection<RetailReference> RetailReferenceMatches{get;}=[];
     private int _retailSearchVersion;
-    partial void OnCatalogKindChanged(string value)=>ApplyRegisterFilter();
-    partial void OnRegisterSortChanged(string value){_registerPreferences.Write(new(RegisterList,value));ApplyRegisterFilter();}
+    partial void OnCatalogKindChanged(string value){if(value is not ("all" or "labeled" or "loose")){_catalogKind="all";OnPropertyChanged(nameof(CatalogKind));}ApplyRegisterFilter();}
+    partial void OnRegisterSortChanged(string value){if(value is not ("name" or "recent" or "price")){_registerSort="name";OnPropertyChanged(nameof(RegisterSort));}_registerPreferences.Write(new(RegisterList,RegisterSort));ApplyRegisterFilter();}
     private async Task RefreshRetailReferencesAsync(string value)
     {
         var version=++_retailSearchVersion;

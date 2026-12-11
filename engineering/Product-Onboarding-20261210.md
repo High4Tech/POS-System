@@ -7,6 +7,7 @@ Scope: the existing main/full ORMA application. Keep the independent Retail inst
 - Open the main window and first-run setup maximized.
 - Cover the workspace under navigation with modal backdrops; remove the page-margin inset. Keep navigation inactive while a shared modal is open.
 - Present keyboard help as plain, non-selectable rows with one scroll area. Wheel scrolling also works over its heading, footer and card padding.
+- Preserve Sales product-type and sort selections when localized dropdown options refresh, preventing an empty catalog caused by a transient null selection.
 - Remove nested catalog/cart/table frames, keep existing colors and two-pixel corners, and group business feature switches beneath the fields.
 - Reuse the existing product editor, reference catalogs, product-save transaction, stock movements, packaging, receiving and serial ledger.
 - Add inventory-first product autocomplete, bounded spelling suggestions, reference metadata snapshots, barcode associations, internal SKU generation, category defaults and explicit product tax overrides.
