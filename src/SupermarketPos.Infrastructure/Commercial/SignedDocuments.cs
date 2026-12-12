@@ -46,9 +46,9 @@ public static class SignedDocuments
     {
         var claims = Verify<LicenseClaims>(envelope, key);
         if (claims.Schema is not (1 or 2) || claims.Product != Product || claims.Device != device || claims.Major < major ||
-            string.IsNullOrWhiteSpace(claims.LicenseId)||string.IsNullOrWhiteSpace(claims.ActivationId) || claims.IssuedAt > DateTimeOffset.UtcNow.AddMinutes(10)||
+            string.IsNullOrWhiteSpace(claims.LicenseId)||string.IsNullOrWhiteSpace(claims.ActivationId) ||
             claims.Kind is not ("perpetual" or "trial")||claims.Kind=="perpetual"&&claims.ExpiresAt is not null||
-            claims.Kind=="trial"&&(claims.ExpiresAt is null||claims.ExpiresAt<=DateTimeOffset.UtcNow)||
+            claims.Kind=="trial"&&(claims.IssuedAt > DateTimeOffset.UtcNow.AddMinutes(10)||claims.ExpiresAt is null||claims.ExpiresAt<=DateTimeOffset.UtcNow)||
             claims.Schema==2&&(claims.KeyId!=envelope.KeyId||string.IsNullOrWhiteSpace(claims.KeyId)||claims.Modules is null||claims.Modules.Distinct().Count()!=claims.Modules.Length||claims.Modules.Any(m=>!LicensedModules.All.Contains(m)))) throw new CommercialException("License_Invalid");
         return claims;
     }

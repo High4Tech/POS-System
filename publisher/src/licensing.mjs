@@ -5,6 +5,11 @@ const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:
 export function text(value,max=200,required=false){if(typeof value!=='string'||value.length>max||/[\x00-\x1f\x7f]/.test(value)||required&&!value.trim())throw Error('INPUT');return value.trim();}
 function iso(value,optional=false){if(optional&&(value===null||value===''))return null;if(typeof value!=='string'||!Number.isFinite(Date.parse(value)))throw Error('INPUT');return new Date(value).toISOString();}
 function entitled(value){if(!Array.isArray(value)||value.length>modules.length||new Set(value).size!==value.length||value.some(m=>!modules.includes(m)))throw Error('INPUT');return JSON.stringify(value);}
+function creationId(value) {
+ if (value === undefined) return id();
+ if (typeof value !== 'string' || !/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(value)) throw Error('INPUT');
+ return value;
+}
 export function publicKeys(env){return env.VERIFICATION_KEYS?JSON.parse(env.VERIFICATION_KEYS):env.SIGNING_PUBLIC_KEY;}
 async function audit(db,actor,action,target){return db.prepare('INSERT INTO audit VALUES(?,?,?,?,?)').bind(id(),actor,action,target,date()).run();}
 export async function activation(env,key,device,label,request=null,offline=false,actor='activation'){
@@ -40,7 +45,19 @@ export async function licensingAdmin(request,env,actor,body){
  if(path==='/admin/data'&&request.method==='GET'){
   const offset=Number(url.searchParams.get('offset')||0);if(!Number.isSafeInteger(offset)||offset<0||offset>10000000)throw Error('INPUT');
   const result={modules,offset,pageSize:50};
-  for(const [name,fields] of Object.entries({customers:'*',licenses:'id,customer_id,edition,seats,major,updates_until,created,status,test,kind,expires_at,purchased_at,notes,modules,revoked_at',activations:'id,license_id,device,label,created,CASE WHEN last_mode=\'online\' THEN last_seen ELSE NULL END AS last_online,status,last_mode',transfers:'*',audit:'*',signing_keys:'*'}))result[name]=(await db.prepare(`SELECT ${fields} FROM ${name} ORDER BY rowid DESC LIMIT 50 OFFSET ?`).bind(offset).all()).results;
+  const query = text(url.searchParams.get('q') || '', 100).toLowerCase();
+  const status = url.searchParams.get('licenseStatus') || '';
+  if (!['', 'active', 'suspended', 'revoked'].includes(status)) throw Error('INPUT');
+  result.customers = (await db.prepare(`SELECT * FROM customers
+    WHERE instr(lower(business||' '||contact||' '||email||' '||phone||' '||business_type||' '||region), ?) > 0
+    ORDER BY rowid DESC LIMIT 50 OFFSET ?`).bind(query, offset).all()).results;
+  result.licenses = (await db.prepare(`SELECT l.id,l.customer_id,l.edition,l.seats,l.major,l.updates_until,l.created,
+    l.status,l.test,l.kind,l.expires_at,l.purchased_at,l.notes,l.modules,l.revoked_at,c.business
+    FROM licenses l JOIN customers c ON c.id=l.customer_id
+    WHERE instr(lower(c.business||' '||c.contact||' '||c.email||' '||c.phone||' '||c.business_type||' '||c.region||' '||l.edition||' '||l.id), ?) > 0
+      AND (?='' OR CASE WHEN l.revoked_at IS NOT NULL THEN 'revoked' ELSE l.status END = ?)
+    ORDER BY l.rowid DESC LIMIT 50 OFFSET ?`).bind(query, status, status, offset).all()).results;
+  for(const [name,fields] of Object.entries({activations:'id,license_id,device,label,created,CASE WHEN last_mode=\'online\' THEN last_seen ELSE NULL END AS last_online,status,last_mode',transfers:'*',audit:'*',signing_keys:'*'}))result[name]=(await db.prepare(`SELECT ${fields} FROM ${name} ORDER BY rowid DESC LIMIT 50 OFFSET ?`).bind(offset).all()).results;
   result.releases=(await db.prepare('SELECT * FROM releases ORDER BY rowid DESC LIMIT 50 OFFSET ?').bind(offset).all()).results;
   const version=text(url.searchParams.get('version')||'',40),category=text(url.searchParams.get('category')||'',100);
   result.reports=(await db.prepare("SELECT * FROM reports WHERE (?='' OR version=?) AND (?='' OR category=?) ORDER BY rowid DESC LIMIT 50 OFFSET ?").bind(version,version,category,category,offset).all()).results;
@@ -51,10 +68,13 @@ export async function licensingAdmin(request,env,actor,body){
  if(!['/admin/customers','/admin/licenses','/admin/license','/admin/offline-activate','/admin/release-seat','/admin/signing-key'].includes(path))return null;
  const b=await body(request);
  if(path==='/admin/customers'){
-  const customerId=b.id?text(b.id,100,true):id(),values=[text(b.business,200,true),text(b.contact||'',200),text(b.phone||'',30),text(b.email||'',254),text(b.businessType||'',50),text(b.region||'',200),text(b.notes||'',2000)];
+  const customerId=b.id?text(b.id,100,true):creationId(b.requestId),values=[text(b.business,200,true),text(b.contact||'',200),text(b.phone||'',30),text(b.email||'',254),text(b.businessType||'',50),text(b.region||'',200),text(b.notes||'',2000)];
   if(values[3]&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values[3]))throw Error('INPUT');
   if(b.id){const change=await db.prepare('UPDATE customers SET business=?,contact=?,phone=?,email=?,business_type=?,region=?,notes=? WHERE id=?').bind(...values,customerId).run();if(!change.meta.changes)return json({error:'Not found'},404);}
-  else await db.prepare('INSERT INTO customers(business,contact,phone,email,business_type,region,notes,id,created) VALUES(?,?,?,?,?,?,?,?,?)').bind(...values,customerId,date()).run();
+  else {
+   const inserted = await db.prepare('INSERT INTO customers(business,contact,phone,email,business_type,region,notes,id,created) VALUES(?,?,?,?,?,?,?,?,?) ON CONFLICT(id) DO NOTHING').bind(...values,customerId,date()).run();
+   if (!inserted.meta.changes) return json({id:customerId, alreadySaved:true});
+  }
   await audit(db,actor.email,b.id?'customer.updated':'customer.created',customerId);return json({id:customerId},b.id?200:201);
  }
  if(path==='/admin/licenses'){
@@ -62,8 +82,9 @@ export async function licensingAdmin(request,env,actor,body){
   const kind=b.kind||'perpetual';if(!['perpetual','trial'].includes(kind)||kind==='perpetual'&&b.expiresAt)throw Error('INPUT');
   const expires=kind==='trial'?iso(b.expiresAt):null;if(expires&&Date.parse(expires)<=Date.now())throw Error('INPUT');
   const enabled=entitled(b.modules??(env.ENVIRONMENT==='development'?modules:null)),edition=text(b.edition,50,true);if(!/^[a-z0-9-]+$/.test(edition))throw Error('INPUT');
-  const licenseId=id(),key='POS-'+[...crypto.getRandomValues(new Uint8Array(24))].map(n=>n.toString(16).padStart(2,'0')).join('');
-  await db.prepare('INSERT INTO licenses(id,customer_id,key_hash,edition,seats,major,updates_until,created,test,kind,expires_at,purchased_at,notes,modules) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)').bind(licenseId,text(b.customerId,100,true),await sha(key),edition,b.seats,b.major,iso(b.updatesUntil||'1970-01-01T00:00:00Z'),date(),b.test===true?1:0,kind,expires,iso(b.purchasedAt||null,true),text(b.notes||'',2000),enabled).run();
+  const licenseId=creationId(b.requestId),key='POS-'+[...crypto.getRandomValues(new Uint8Array(24))].map(n=>n.toString(16).padStart(2,'0')).join('');
+  const inserted = await db.prepare('INSERT INTO licenses(id,customer_id,key_hash,edition,seats,major,updates_until,created,test,kind,expires_at,purchased_at,notes,modules) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(id) DO NOTHING').bind(licenseId,text(b.customerId,100,true),await sha(key),edition,b.seats,b.major,iso(b.updatesUntil||'1970-01-01T00:00:00Z'),date(),b.test===true?1:0,kind,expires,iso(b.purchasedAt||null,true),text(b.notes||'',2000),enabled).run();
+  if (!inserted.meta.changes) return json({id:licenseId, alreadyIssued:true});
   await audit(db,actor.email,'license.created',licenseId);return json({id:licenseId,key},201);
  }
  if(path==='/admin/license'){

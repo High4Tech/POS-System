@@ -74,6 +74,16 @@ public sealed class CloudLicensingTests
         Assert.Throws<CommercialException>(()=>SignedDocuments.License(old with{Payload=Convert.ToBase64String("{}"u8.ToArray())},keys,"device",1));
     }
     [Fact]
+    public void BackdatedClockCannotLockOutPerpetualOwnership()
+    {
+        using var key=ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        var options=Options(key);
+        var afterLocalClock=Claims() with {IssuedAt=DateTimeOffset.UtcNow.AddDays(7)};
+        Assert.Equal("perpetual",SignedDocuments.License(Sign(afterLocalClock,key),options.PublicKeyPem,"device",1).Kind);
+        var trial=afterLocalClock with {Kind="trial",ExpiresAt=afterLocalClock.IssuedAt.AddDays(7)};
+        Assert.Throws<CommercialException>(()=>SignedDocuments.License(Sign(trial,key),options.PublicKeyPem,"device",1));
+    }
+    [Fact]
     public void TrialExpirationIsSeparateAndPerpetualDocumentsCannotCarryAnExpiry()
     {
         using var key=ECDsa.Create(ECCurve.NamedCurves.nistP256);var options=Options(key);

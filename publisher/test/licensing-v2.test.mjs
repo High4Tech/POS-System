@@ -44,6 +44,34 @@ test('Access verifies issuer, audience, expiry, signature and administrator allo
  assert.equal((await api('/admin/logout',{},false,headers)).status,200);
  assert.equal((await api('/admin/data',undefined,false,headers)).status,401);
 });
+test('admin retries preserve one customer and one license, and filtered lists preserve global totals', async () => {
+ const customerRequest = {requestId:crypto.randomUUID(), business:'Retry QA Pharmacy', email:'retry-qa@example.test'};
+ const customerWrites = await Promise.all([1, 2].map(() => api('/admin/customers', customerRequest, true)));
+ assert.deepEqual(customerWrites.map(r => r.status).sort(), [200, 201]);
+ assert.ok(customerWrites.every(r => r.data.id === customerRequest.requestId));
+ const licenseRequest = {requestId:crypto.randomUUID(), customerId:customerRequest.requestId, seats:2};
+ const licenseWrites = await Promise.all([1, 2].map(() => issue(licenseRequest)));
+ assert.deepEqual(licenseWrites.map(r => r.status).sort(), [200, 201]);
+ assert.equal(licenseWrites.filter(r => r.data.key).length, 1);
+ assert.ok(licenseWrites.every(r => r.data.id === licenseRequest.requestId));
+ const all = (await api('/admin/data', undefined, true)).data;
+ const filtered = (await api('/admin/data?q=RETRY-QA%40example.test&licenseStatus=active', undefined, true)).data;
+ assert.deepEqual(filtered.customers.map(r => r.id), [customerRequest.requestId]);
+ assert.deepEqual(filtered.licenses.map(r => [r.id,r.business]), [[licenseRequest.requestId,customerRequest.business]]);
+ assert.deepEqual(filtered.metrics, all.metrics);
+ assert.deepEqual((await api('/admin/data?q=Retry%20QA&licenseStatus=revoked', undefined, true)).data.licenses, []);
+ assert.equal(await env.DB.prepare('SELECT count(*) AS n FROM audit WHERE target=?').bind(licenseRequest.requestId).first('n'), 1);
+});
+test('one online request wins the final seat and offline issuance respects capacity', async () => {
+ const issued = (await issue({seats:2})).data;
+ const first = request(issued.key, '4'.repeat(64));
+ assert.equal((await api('/admin/offline-activate', first, true)).status, 200);
+ const attempts = await Promise.all(['5','6'].map(d => api('/v1/activate', request(issued.key, d.repeat(64)))));
+ assert.deepEqual(attempts.map(r => r.status).sort(), [200, 400]);
+ assert.equal((await api('/admin/offline-activate', request(issued.key, '7'.repeat(64)), true)).status, 400);
+ assert.equal((await api('/admin/offline-activate', first, true)).status, 200);
+ assert.equal(await env.DB.prepare("SELECT count(*) AS n FROM activations WHERE license_id=? AND status='active'").bind(issued.id).first('n'), 2);
+});
 test('versioned activation signs server-owned perpetual claims and does not expire with updates',async()=>{
  const challenge=request(license.key),result=await api('/v1/activate',{...challenge,modules:['purchases'],seats:99,edition:'forged'});
  assert.equal(result.status,200);certificate=result.data;
