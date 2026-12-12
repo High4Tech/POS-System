@@ -34,7 +34,7 @@ public sealed partial class MainViewModel : ObservableObject
     [RelayCommand]private async Task ShowDigitalServicesAsync(string? kind)
     {
         if(!(await _provider.GetRequiredService<IBusinessSetup>().LoadAsync()).Profile.DigitalServicesAvailable)return;
-        if(!_auth.IsLoggedIn)return;
+        if(!_auth.IsLoggedIn||!_license.Allows("digital-services"))return;
         _digital??=_provider.GetRequiredService<DigitalServicesView>();
         CurrentViewModel=_digital;ActiveScreen="digital";await _digital.OpenSalesAsync(kind);
     }
@@ -42,8 +42,8 @@ public sealed partial class MainViewModel : ObservableObject
     {
         var business=(await _provider.GetRequiredService<IBusinessSetup>().LoadAsync()).Profile;
         IsPharmacy=business.IsPharmacy;
-        DeviceColumnsVisible=business.DeviceTrackingAvailable;
-        DigitalServicesVisible=business.DigitalServicesAvailable;
+        DeviceColumnsVisible=business.DeviceTrackingAvailable&&_license.Allows("tech-retail");
+        DigitalServicesVisible=business.DigitalServicesAvailable&&_license.Allows("digital-services");
         StockAlerts.ShowProductImages=business.EnableCatalogImages;
     }
     public DigitalServicesView DigitalSection(string section)=>new(_provider.GetRequiredService<Infrastructure.Business.DigitalServiceLedger>(),_provider.GetRequiredService<IBusinessSetup>(),_provider.GetRequiredService<ReceiptPreviewDialog>(),section:section);
@@ -70,6 +70,11 @@ public sealed partial class MainViewModel : ObservableObject
     public ScannerController Scanner { get; }
     public StockAlertsViewModel StockAlerts { get; }
     public bool IsReadOnly { get { try { return _license.Options.Commercial && _license.Current is null; } catch { return true; } } }
+    private bool CanOpenModule(string module,bool records=false)
+    {
+        if(_license.Allows(module)||records&&IsReadOnly)return true;
+        ShortcutHint=Localization.LocalizationManager.Instance["License_ModuleUnavailable"];return false;
+    }
     public void RefreshLicense()=>OnPropertyChanged(nameof(IsReadOnly));
     [ObservableProperty] private bool _updateAvailable;
     [ObservableProperty] private string _updateMessage="";
@@ -118,7 +123,7 @@ public sealed partial class MainViewModel : ObservableObject
     {
         OnPropertyChanged(nameof(CanManageStock));
         IsLoggedIn = true;
-        if (IsReadOnly) await ShowDashboardAsync(); else await ShowPosAsync();
+        if (IsReadOnly||!_license.Allows("sales")) await ShowDashboardAsync(); else await ShowPosAsync();
         if (_auth.IsLoggedIn) await StockAlerts.StartAsync();
     }
 
@@ -138,6 +143,7 @@ public sealed partial class MainViewModel : ObservableObject
     {
         if (!_auth.IsLoggedIn) return;
         await RefreshFeaturesAsync();
+        if(!CanOpenModule("sales")||IsPharmacy&&!CanOpenModule("pharmacy"))return;
         _pos ??= _provider.GetRequiredService<PosViewModel>();
         _pos.ReviewInventory = ReviewProductAsync;
         await _pos.InitializeAsync();
@@ -148,7 +154,7 @@ public sealed partial class MainViewModel : ObservableObject
     [RelayCommand]
     private async Task RepeatSaleAsync(Sale? sale)
     {
-        if (sale is null || IsReadOnly || !_auth.IsLoggedIn || InAppDialog.IsOpen) return;
+        if (sale is null || IsReadOnly || !_auth.IsLoggedIn || InAppDialog.IsOpen||!CanOpenModule("sales")) return;
         if (CurrentViewModel != _pos) await ShowPosAsync();
         if (_pos is not null) await _pos.RepeatAsync(sale);
     }
@@ -162,7 +168,7 @@ public sealed partial class MainViewModel : ObservableObject
     [RelayCommand]
     private async Task ShowProductsAsync()
     {
-        if (!_auth.IsLoggedIn) return;
+        if (!_auth.IsLoggedIn||!CanOpenModule("inventory",records:true)) return;
         _products ??= _provider.GetRequiredService<ProductsViewModel>();
         await _products.RefreshAsync();
         CurrentViewModel = _products;
@@ -172,7 +178,7 @@ public sealed partial class MainViewModel : ObservableObject
     [RelayCommand]
     private async Task ShowPurchasesAsync()
     {
-        if (!CanManageStock) return;
+        if (!CanManageStock||!CanOpenModule("purchases",records:true)) return;
         _purchases ??= _provider.GetRequiredService<PurchasesViewModel>();
         await _purchases.RefreshAsync();
         CurrentViewModel = _purchases;
@@ -182,7 +188,7 @@ public sealed partial class MainViewModel : ObservableObject
     [RelayCommand]
     private async Task ShowReportsAsync()
     {
-        if (!_auth.IsLoggedIn) return;
+        if (!_auth.IsLoggedIn||!CanOpenModule("reports",records:true)) return;
         _reports ??= _provider.GetRequiredService<ReportsViewModel>();
         await _reports.RefreshAsync();
         CurrentViewModel = _reports;
@@ -192,7 +198,7 @@ public sealed partial class MainViewModel : ObservableObject
     [RelayCommand]
     private async Task ShowCustomersAsync()
     {
-        if (!_auth.IsLoggedIn) return;
+        if (!_auth.IsLoggedIn||!CanOpenModule("customers",records:true)) return;
         _customers ??= _provider.GetRequiredService<CustomersViewModel>();
         await _customers.RefreshAsync();
         CurrentViewModel = _customers;

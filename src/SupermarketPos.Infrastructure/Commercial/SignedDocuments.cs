@@ -4,9 +4,14 @@ using System.Text.Json.Serialization;
 
 namespace SupermarketPos.Infrastructure.Commercial;
 
-public record SignedEnvelope(string Payload, string Signature);
+public record SignedEnvelope(string Payload, string Signature, string? KeyId = null);
 public record LicenseClaims(int Schema, string Product, string LicenseId, string ActivationId, string Device,
-    string Edition, int Major, DateTimeOffset UpdatesUntil, DateTimeOffset IssuedAt);
+    string Edition, int Major, DateTimeOffset UpdatesUntil, DateTimeOffset IssuedAt,
+    string Kind="perpetual", DateTimeOffset? ExpiresAt=null, string[]? Modules=null,
+    string? Business=null, string? DeviceLabel=null, string? Challenge=null, string? LicenseReference=null, string? KeyId=null)
+{
+    public bool Allows(string module)=>Modules is null?Schema==1:Modules.Contains(module,StringComparer.Ordinal);
+}
 public record ReleaseClaims(int Schema, string Product, string Edition, string Channel, string Version, string MinimumVersion,
     int MinimumSchema, int MaximumSchema, string Kind, DateTimeOffset PublishedAt, string FileName, long Size, string Sha256, string PublisherThumbprint, string Notes = "");
 
@@ -23,6 +28,11 @@ public static class SignedDocuments
             var signature = Convert.FromBase64String(envelope.Signature);
             if (payload.Length > 32_768 || signature.Length != 64) throw new CryptographicException();
             using var key = ECDsa.Create();
+            if(publicKeyPem.TrimStart().StartsWith('{'))
+            {
+                var keys=JsonSerializer.Deserialize<Dictionary<string,string>>(publicKeyPem)??throw new CryptographicException();
+                if(!keys.TryGetValue(envelope.KeyId??"legacy",out publicKeyPem!))throw new CryptographicException();
+            }
             key.ImportFromPem(publicKeyPem);
             if (key.KeySize != 256 || !key.VerifyData(payload, signature, HashAlgorithmName.SHA256, DSASignatureFormat.IeeeP1363FixedFieldConcatenation))
                 throw new CryptographicException();
@@ -34,8 +44,11 @@ public static class SignedDocuments
     public static LicenseClaims License(SignedEnvelope envelope, string key, string device, int major)
     {
         var claims = Verify<LicenseClaims>(envelope, key);
-        if (claims.Schema != 1 || claims.Product != Product || claims.Device != device || claims.Major < major ||
-            string.IsNullOrWhiteSpace(claims.ActivationId) || claims.IssuedAt > DateTimeOffset.UtcNow.AddMinutes(10)) throw new CommercialException("License_Invalid");
+        if (claims.Schema is not (1 or 2) || claims.Product != Product || claims.Device != device || claims.Major < major ||
+            string.IsNullOrWhiteSpace(claims.LicenseId)||string.IsNullOrWhiteSpace(claims.ActivationId) || claims.IssuedAt > DateTimeOffset.UtcNow.AddMinutes(10)||
+            claims.Kind is not ("perpetual" or "trial")||claims.Kind=="perpetual"&&claims.ExpiresAt is not null||
+            claims.Kind=="trial"&&(claims.ExpiresAt is null||claims.ExpiresAt<=DateTimeOffset.UtcNow)||
+            claims.Schema==2&&(claims.KeyId!=envelope.KeyId||string.IsNullOrWhiteSpace(claims.KeyId)||claims.Modules is null||claims.Modules.Distinct().Count()!=claims.Modules.Length||claims.Modules.Any(m=>!LicensedModules.All.Contains(m)))) throw new CommercialException("License_Invalid");
         return claims;
     }
     public static ReleaseClaims Release(SignedEnvelope envelope, string key, LicenseClaims license, string channel, Version current, int schema)

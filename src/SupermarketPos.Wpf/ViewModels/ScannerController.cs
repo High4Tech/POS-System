@@ -36,6 +36,7 @@ public sealed partial class ScannerController : ObservableObject
     private string? _link;
     private DateTimeOffset _qrExpiresAt;
     private long _duplicatePairings;
+    public Func<bool>? MobileScanPermission {get;set;}
 
     public ScannerController(ScannerSession session, MobileScannerHost host, ScannerStorage storage,
         StoreProfile profile, ScannerFeedback sound)
@@ -166,6 +167,7 @@ public sealed partial class ScannerController : ObservableObject
 
     private Task<ScanOutcome> DispatchAsync(ScanRequest request, CancellationToken ct)
     {
+        if(MobileScanPermission?.Invoke()==false)return Task.FromResult(new ScanOutcome("paused"));
         var dispatcher = System.Windows.Application.Current?.Dispatcher;
         if (dispatcher is null || dispatcher.HasShutdownStarted || ct.IsCancellationRequested)
             return Task.FromResult(new ScanOutcome("paused"));
@@ -254,6 +256,7 @@ public sealed partial class ScannerController : ObservableObject
 
     private async Task ConfigureAsync(bool pair)
     {
+        if(MobileScanPermission?.Invoke()==false){Error=Text["License_ModuleUnavailable"];return;}
         if (_starting || _stopping) return;
         var method = Method;
         var available = LanEndpoint.Available(method);
@@ -289,7 +292,7 @@ public sealed partial class ScannerController : ObservableObject
 
     private async Task PollAsync()
     {
-        if (_stopping || _starting) return;
+        if (_stopping || _starting||MobileScanPermission?.Invoke()==false) return;
         PublishStatus();
         if (!_options.Enabled || !_session.Status.Paired && !_session.HasPendingPairing && _host.Address is null) return;
         var adapters = LanEndpoint.Available(_options.Method);

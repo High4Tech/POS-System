@@ -45,6 +45,7 @@ public sealed class ProtectedLocalStore(string directory)
         File.WriteAllBytes(temp, Protect(Encoding.UTF8.GetBytes(value), true));
         File.Move(temp, path, true);
     }
+    public void Delete(string name)=>File.Delete(PathFor(name));
     public static string DeviceHash()
     {
         if (!OperatingSystem.IsWindows()) throw new PlatformNotSupportedException();

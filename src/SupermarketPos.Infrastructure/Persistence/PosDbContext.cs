@@ -7,6 +7,12 @@ namespace SupermarketPos.Infrastructure.Persistence;
 public sealed class PosDbContext : DbContext
 {
     public Func<bool>? WritePermission { get; set; }
+    public Func<string,bool>? ModulePermission { get; set; }
+    public void AuthorizeModuleWrite(string module)
+    {
+        if(WritePermission?.Invoke()==false)throw new Commercial.CommercialException("License_RecordsOnly");
+        if(ModulePermission?.Invoke(module)==false)throw new Commercial.CommercialException("License_ModuleUnavailable");
+    }
     public override int SaveChanges(bool acceptAllChangesOnSuccess)
     {
         CheckWritePermission(); return base.SaveChanges(acceptAllChangesOnSuccess);
@@ -18,6 +24,17 @@ public sealed class PosDbContext : DbContext
     private void CheckWritePermission()
     {
         if (ChangeTracker.HasChanges() && WritePermission?.Invoke() == false) throw new Commercial.CommercialException("License_RecordsOnly");
+        if(ModulePermission is null)return;
+        var changed=ChangeTracker.Entries().Where(e=>e.State is EntityState.Added or EntityState.Modified or EntityState.Deleted).Select(e=>e.Entity).ToArray();
+        void Require(string module){if(!ModulePermission(module))throw new Commercial.CommercialException("License_ModuleUnavailable");}
+        if(changed.Any(e=>e is Sale or SaleLine or SaleReturn))Require("sales");
+        else if(changed.Any(e=>e is Purchase or PurchaseLine))Require("purchases");
+        else if(changed.Any(e=>e is ServiceTransaction or ServiceCheckout or ServicePosting or ServiceProviderAccount or MobileServicePackage or DigitalCustomer))Require("digital-services");
+        else if(changed.Any(e=>e is Product or ProductBarcode or Category or InventoryBatch or StockMovement or StockReconciliation))Require("inventory");
+        if(changed.Any(e=>e is StockLocation or StockPlacement))Require("warehousing");
+        if(changed.Any(e=>e is SerializedUnit or DeviceReturnRelease))Require("tech-retail");
+        if(changed.Any(e=>e is MedicineReference or CatalogImport))Require("pharmacy");
+        if(changed.Any(e=>e is AccountPayment or CustomerCreditMovement))Require("customers");
     }
     public PosDbContext(DbContextOptions<PosDbContext> options) : base(options) { }
 

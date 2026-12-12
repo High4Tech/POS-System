@@ -42,6 +42,7 @@
     <Resource Include="Assets\wijgandu.png" Condition="'$(RetailTestEdition)' == 'true'" />
     <Resource Include="Assets\orma.png" Condition="'$(RetailTestEdition)' != 'true'" />
     <EmbeddedResource Include="Assets\retail-update-public.pem" LogicalName="SupermarketPos.RetailUpdatePublicKey" Condition="'$(RetailStandaloneEdition)' == 'true'" />
+    <EmbeddedResource Include="Assets\publisher-license-keys.json" LogicalName="SupermarketPos.LicensePublicKeys" />
     <AssemblyMetadata Include="BuildConfiguration" Value="$(Configuration)" />
     <AssemblyMetadata Include="BuildTimestampUtc" Value="$(BuildTimestampUtc)" />
     <AssemblyMetadata Include="BuildSourceFingerprint" Value="$(BuildSourceFingerprint)" />

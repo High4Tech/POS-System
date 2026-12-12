@@ -1405,4 +1405,10 @@
 <data name="Batch_InternalReference" xml:space="preserve">
     <value>Internal reference</value>
   </data>
+  <data name="License_ChallengeMismatch" xml:space="preserve"><value>This response does not match the latest activation request from this PC.</value></data>
+  <data name="License_ModuleUnavailable" xml:space="preserve"><value>Your license does not authorize this module. Existing records remain safe.</value></data>
+  <data name="License_Modules" xml:space="preserve"><value>Authorized modules</value></data>
+  <data name="License_RequestCopied" xml:space="preserve"><value>Activation request copied. Send it privately to High4Tech support.</value></data>
+  <data name="License_CopyRequest" xml:space="preserve"><value>Copy activation request</value></data>
+  <data name="License_PasteResponse" xml:space="preserve"><value>Paste activation response</value></data>
 </root>

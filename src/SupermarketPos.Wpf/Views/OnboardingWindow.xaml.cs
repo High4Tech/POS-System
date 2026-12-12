@@ -60,8 +60,10 @@ public partial class OnboardingWindow : Window
                 form.Add("License_Status", status, true);
                 form.Add("", BusinessForm.Button("License_Online", async (_, _) => { if(ValidateActivation()) await Run(async () => { await _license.ActivateAsync(_vm.LicenseKey, _vm.DeviceLabel); status.Text = LicenseStatus(); },nameof(_vm.LicenseKey)); }), true);
                 form.Add("", BusinessForm.Button("License_ExportRequest", (_, _) => { if(ValidateActivation()) ExportRequest(); }, "GhostButton"));
+                form.Add("", BusinessForm.Button("License_CopyRequest", async (_, _) => { if(ValidateActivation())await Run(()=>{Clipboard.SetText(_license.OfflineRequest(_vm.LicenseKey,_vm.DeviceLabel));status.Text=T("License_RequestCopied");return Task.CompletedTask;}); }, "GhostButton"));
                 form.Add("", BusinessForm.Button("License_ImportResponse", async (_, _) => await Run(() => { var file = new OpenFileDialog { Filter = "JSON|*.json" }; if (file.ShowDialog() == true) _license.Import(File.ReadAllText(file.FileName)); status.Text = LicenseStatus(); return Task.CompletedTask; }), "GhostButton"));
                 form.Add("", BusinessForm.Button("Help_Support", (_, _) => NoticeDialog.Show(_license.Options.Support ?? T("License_ServicePending"), T("Help_Support")), "GhostButton"), true);
+                form.Add("",new ActivationResponseEntry(_license,()=>status.Text=LicenseStatus(),key=>status.Text=T(key)),true);
                 break;
             case 2:
                 if (_vm.HasUsers && !_auth.IsLoggedIn)

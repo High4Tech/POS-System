@@ -173,13 +173,17 @@ public partial class BusinessSettingsWindow : Window
     private void LicenseTab()
     {
         var f=new BusinessForm();var input=new ActivationInput();
-        string summary;try{summary=_license.Current is{} c?T("License_Activated")+" · "+c.Edition+" · "+T("License_UpdatesUntil")+" "+c.UpdatesUntil.ToString("d"):T(_license.Options.Commercial?"License_Required":"License_Development");}catch{summary=T("License_Invalid");}
+        string summary;try{summary=_license.Current is{} c?T("License_Activated")+" · "+c.Edition+" · "+T("License_UpdatesUntil")+" "+c.UpdatesUntil.ToString("d"):T(_license.Options.Commercial?"License_Required":"License_Development");
+            if(_license.Current is{} details){f.Add("Setup_StoreName",new TextBlock{Text=details.Business??_profile.StoreName,TextWrapping=TextWrapping.Wrap});f.Add("License_DeviceLabel",new TextBlock{Text=details.DeviceLabel??Environment.MachineName});f.Add("License_Modules",new TextBlock{Text=string.Join(", ",details.Modules??LicensedModules.All),TextWrapping=TextWrapping.Wrap},true);}
+        }catch{summary=T("License_Invalid");}
         f.Add("License_Status",new TextBlock{Text=summary,TextWrapping=TextWrapping.Wrap},true);
         f.Text("License_Key",input,nameof(input.Key),true,128);f.Text("License_DeviceLabel",input,nameof(input.Label));
         f.Add("",BusinessForm.Button("License_Online",async(_,_)=>await Run(async()=>{await _license.ActivateAsync(input.Key,input.Label);Status.Text=T("License_Activated");})),true);
-        f.Add("",BusinessForm.Button("License_ExportRequest",(_,_)=>Export(_license.OfflineRequest(input.Key,input.Label),"pos-activation-request.json"),"GhostButton"));
+        f.Add("",BusinessForm.Button("License_ExportRequest",async(_,_)=>await Run(()=>{Export(_license.OfflineRequest(input.Key,input.Label),"pos-activation-request.json");return Task.CompletedTask;}),"GhostButton"));
+        f.Add("",BusinessForm.Button("License_CopyRequest",async(_,_)=>await Run(()=>{Clipboard.SetText(_license.OfflineRequest(input.Key,input.Label));Status.Text=T("License_RequestCopied");return Task.CompletedTask;}),"GhostButton"));
         f.Add("",BusinessForm.Button("License_ImportResponse",async(_,_)=>await Run(()=>{var file=new OpenFileDialog{Filter="JSON|*.json"};if(file.ShowDialog()==true)_license.Import(File.ReadAllText(file.FileName));Status.Text=T("License_Activated");return Task.CompletedTask;}),"GhostButton"));
         f.Add("",BusinessForm.Button("License_Transfer",async(_,_)=>await Run(async()=>{await _license.RequestTransferAsync();Status.Text=T("License_TransferPending");}),"GhostButton"),true);
+        f.Add("",new ActivationResponseEntry(_license,()=>{_shell.RefreshLicense();Status.Text=T("License_Activated");},key=>Status.Text=T(key)),true);
         f.Add("",new TextBlock{Text=T("License_PerpetualHelp"),TextWrapping=TextWrapping.Wrap},true);Tab("License_Title",f);
     }
     private void UpdatesTab()

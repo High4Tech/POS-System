@@ -1405,4 +1405,10 @@
 <data name="Batch_InternalReference" xml:space="preserve">
     <value>اندرونی حوالہ</value>
   </data>
+  <data name="License_ChallengeMismatch" xml:space="preserve"><value>یہ جواب اس کمپیوٹر کی تازہ ترین ایکٹیویشن درخواست سے مطابقت نہیں رکھتا۔</value></data>
+  <data name="License_ModuleUnavailable" xml:space="preserve"><value>آپ کے لائسنس میں یہ ماڈیول شامل نہیں۔ موجودہ ریکارڈ محفوظ ہیں۔</value></data>
+  <data name="License_Modules" xml:space="preserve"><value>مجاز ماڈیولز</value></data>
+  <data name="License_RequestCopied" xml:space="preserve"><value>ایکٹیویشن درخواست کاپی ہو گئی۔ اسے نجی طور پر ہائی فور ٹیک سپورٹ کو بھیجیں۔</value></data>
+  <data name="License_CopyRequest" xml:space="preserve"><value>ایکٹیویشن درخواست کاپی کریں</value></data>
+  <data name="License_PasteResponse" xml:space="preserve"><value>ایکٹیویشن کا جواب پیسٹ کریں</value></data>
 </root>

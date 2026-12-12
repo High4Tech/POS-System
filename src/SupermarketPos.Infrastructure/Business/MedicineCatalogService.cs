@@ -42,6 +42,7 @@ public sealed class MedicineCatalogService(PosDbContext db,IAuthService auth)
     }
     private async Task<int> ImportBytesAsync(byte[] csv,string fileName,CancellationToken ct)
     {
+        db.AuthorizeModuleWrite("pharmacy");
         var hash=Convert.ToHexString(SHA256.HashData(csv));
         var saved=await StatusAsync(ct);if(saved?.ContentHash==hash)return saved.RowCount;
         var connection=(SqliteConnection)db.Database.GetDbConnection();

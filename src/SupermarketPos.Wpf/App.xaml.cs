@@ -85,9 +85,11 @@ public partial class App : System.Windows.Application
                 _provider.GetRequiredService<StoreProfile>().Apply(current);
             }
             var context = _provider.GetRequiredService<SupermarketPos.Infrastructure.Persistence.PosDbContext>();
-            await _provider.GetRequiredService<SupermarketPos.Infrastructure.Business.MedicineCatalogService>().EnsureSelectedAsync();
+            if(license.Allows("pharmacy"))await _provider.GetRequiredService<SupermarketPos.Infrastructure.Business.MedicineCatalogService>().EnsureSelectedAsync();
             _provider.GetRequiredService<StoreProfile>().Apply(await settings.GetAsync());
             context.WritePermission = () => { try { return !publisher.Commercial || license.Current is not null; } catch { return false; } };
+            context.ModulePermission=license.Allows;
+            _provider.GetRequiredService<ScannerController>().MobileScanPermission=()=>license.Allows("scanner");
 
             var window = _provider.GetRequiredService<MainWindow>();
             var shell = _provider.GetRequiredService<MainViewModel>();

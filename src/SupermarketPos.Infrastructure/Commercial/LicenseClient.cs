@@ -14,16 +14,22 @@ public record PublisherOptions(string Api, string PublicKeyPem, bool Commercial,
 }
 public sealed class LicenseClient(PublisherOptions options, ProtectedLocalStore storage, string device)
 {
+    private LicenseClaims? _current;
+    private bool _loaded;
     public PublisherOptions Options => options;
     public string Device => device;
     public LicenseClaims? Current
     {
         get
         {
-            var saved = storage.Read("activation");
-            var claims = saved is null ? null : SignedDocuments.License(JsonSerializer.Deserialize<SignedEnvelope>(saved, SignedDocuments.Json)!, options.PublicKeyPem, device, options.Major);
-            if (claims is not null && options.Commercial && (options.PublishedAt is null || options.PublishedAt > claims.UpdatesUntil)) throw new CommercialException("License_Invalid");
-            return claims;
+            if(!_loaded)
+            {
+                var saved = storage.Read("activation");
+                _current = saved is null ? null : SignedDocuments.License(JsonSerializer.Deserialize<SignedEnvelope>(saved, SignedDocuments.Json)!, options.PublicKeyPem, device, options.Major);
+                _loaded=true;
+            }
+            if(_current is{Kind:"trial"} trial&&trial.ExpiresAt<=DateTimeOffset.UtcNow)throw new CommercialException("License_Invalid");
+            return _current;
         }
     }
     public SignedEnvelope? Certificate => storage.Read("activation") is { } saved ? JsonSerializer.Deserialize<SignedEnvelope>(saved, SignedDocuments.Json) : null;
@@ -32,8 +38,14 @@ public sealed class LicenseClient(PublisherOptions options, ProtectedLocalStore 
         if (json.Length > 64_000) throw new CommercialException("License_Invalid");
         var envelope = JsonSerializer.Deserialize<SignedEnvelope>(json, SignedDocuments.Json) ?? throw new CommercialException("License_Invalid");
         var claims = SignedDocuments.License(envelope, options.PublicKeyPem, device, options.Major);
-        if (options.Commercial && (options.PublishedAt is null || options.PublishedAt > claims.UpdatesUntil)) throw new CommercialException("License_Invalid");
+        if(claims.Schema==2&&envelope!=Certificate)
+        {
+            var pending=storage.Read("activation-request") is{} request?JsonSerializer.Deserialize<PendingActivation>(request,SignedDocuments.Json):null;
+            if(pending is null||claims.Challenge!=pending.Nonce||claims.LicenseReference!=pending.Reference)throw new CommercialException("License_ChallengeMismatch");
+        }
         storage.Write("activation", JsonSerializer.Serialize(envelope, SignedDocuments.Json));
+        _current=claims;_loaded=true;
+        storage.Delete("activation-request");
     }
     public static void ValidateActivationInput(string key,string label)
     {
@@ -43,13 +55,16 @@ public sealed class LicenseClient(PublisherOptions options, ProtectedLocalStore 
     public string OfflineRequest(string key, string label)
     {
         ValidateActivationInput(key,label);
-        return JsonSerializer.Serialize(new { schema = 1, product = SignedDocuments.Product, key = key.Trim(), device, label = label.Trim(), nonce = Guid.NewGuid().ToString("N") }, SignedDocuments.Json);
+        var nonce=Convert.ToHexString(System.Security.Cryptography.RandomNumberGenerator.GetBytes(32)).ToLowerInvariant();
+        var reference=Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(key.Trim()))).ToLowerInvariant();
+        storage.Write("activation-request",JsonSerializer.Serialize(new PendingActivation(nonce,reference),SignedDocuments.Json));
+        return JsonSerializer.Serialize(new { schema = 2, product = SignedDocuments.Product, key = key.Trim(), device, label = label.Trim(), nonce }, SignedDocuments.Json);
     }
     public async Task ActivateAsync(string key, string label, CancellationToken ct = default)
     {
         ValidateActivationInput(key,label);
         using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(15), MaxResponseContentBufferSize=65536 };
-        using var response = await http.PostAsJsonAsync(options.Endpoint("/v1/activate"), new { key = key.Trim(), device, label = label.Trim() }, ct);
+        using var response = await http.PostAsync(options.Endpoint("/v1/activate"),new StringContent(OfflineRequest(key,label),System.Text.Encoding.UTF8,"application/json"),ct);
         if (!response.IsSuccessStatusCode) throw new CommercialException("License_ActivationFailed");
         var json = await response.Content.ReadAsStringAsync(ct);
         Import(json);
@@ -61,4 +76,10 @@ public sealed class LicenseClient(PublisherOptions options, ProtectedLocalStore 
         using var response = await http.PostAsJsonAsync(options.Endpoint("/v1/transfer-request"), new { certificate }, ct);
         if (!response.IsSuccessStatusCode) throw new CommercialException("License_ActivationFailed");
     }
+    public bool Allows(string module)
+    {
+        if(!options.Commercial)return true;
+        try{return Current?.Allows(module)==true;}catch(CommercialException){return false;}
+    }
+    private sealed record PendingActivation(string Nonce,string Reference);
 }
