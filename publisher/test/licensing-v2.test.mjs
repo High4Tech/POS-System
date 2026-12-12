@@ -92,3 +92,11 @@ test('trials, module identifiers, request bounds and production setup are strict
  const response=await worker.fetch(new Request('https://example.test/admin',{headers:{authorization:'Bearer '+adminToken,'cf-connecting-ip':crypto.randomUUID()}}),{...env,ENVIRONMENT:'production',ACCESS_ISSUER:''});assert.equal(response.status,503);
  const bodyTooLarge=new Request('http://localhost/v1/activate',{method:'POST',body:'x'.repeat(65537),headers:{'cf-connecting-ip':crypto.randomUUID()}});assert.equal((await worker.fetch(bodyTooLarge,env)).status,400);
 });
+test('production, preview and alternate hosts never enable local authentication bypasses',async()=>{
+ for(const hostname of ['high4tech-pos-license-api.high4tech360.workers.dev','preview-high4tech-pos-license-api.high4tech360.workers.dev','alternate.example.test']){
+  for(const path of ['/admin','/admin/app.js','/admin/data','/admin/licenses']){
+   const response=await worker.fetch(new Request('https://'+hostname+path,{headers:{authorization:'Bearer '+adminToken,'cf-connecting-ip':crypto.randomUUID()}}),{...env,ACCESS_ISSUER:''});assert.equal(response.status,503);
+  }
+ }
+ for(const path of ['/admin.js','/api/admin/data','/ADMIN','/admin%2fdata'])assert.equal((await api(path,undefined,true)).status,404);
+});

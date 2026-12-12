@@ -92,4 +92,14 @@ public sealed class CloudLicensingTests
         Assert.Throws<CommercialException>(()=>db.AuthorizeModuleWrite("inventory"));
         db.WritePermission=()=>false;Assert.Throws<CommercialException>(()=>db.AuthorizeModuleWrite("pharmacy"));
     }
+    [Theory]
+    [InlineData("tech-retail")][InlineData("pharmacy")][InlineData("warehousing")]
+    public async Task ProductFeatureWritesAlsoRequireTheirFeatureEntitlement(string denied)
+    {
+        using var test=new TestDb();var db=test.Context;var category=new Category("Existing");var location=new StockLocation("Rack");db.AddRange(category,location);await db.SaveChangesAsync();
+        var product=new Product("FEATURE-TEST","Existing item",50,0,Unit.Piece,1,category.Id);db.Products.Add(product);await db.SaveChangesAsync();
+        db.ModulePermission=module=>module!=denied;
+        if(denied=="tech-retail")product.SetSerialTracking(true,0);else if(denied=="pharmacy")product.SetMedicineDetails("Ingredient","10mg","Tablet","Company");else product.SetDefaultLocation(location.Id);
+        await Assert.ThrowsAsync<CommercialException>(()=>db.SaveChangesAsync());db.ChangeTracker.Clear();var saved=await db.Products.SingleAsync();Assert.False(saved.TrackSerial);Assert.Equal("",saved.MedicineGeneric);Assert.Null(saved.DefaultLocationId);
+    }
 }

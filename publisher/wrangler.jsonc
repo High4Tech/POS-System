@@ -5,6 +5,7 @@
   "main": "src/worker.mjs",
   "compatibility_date": "2026-12-12",
   "workers_dev": true,
+  "preview_urls": false,
   "vars": {"ENVIRONMENT":"production"},
   "d1_databases": [{"binding":"DB","database_name":"high4tech-pos-licensing","database_id":"d2e3eb4e-73c9-4bfc-b946-980b1b44b336","migrations_dir":"migrations"}],
   "observability": {"enabled": false}

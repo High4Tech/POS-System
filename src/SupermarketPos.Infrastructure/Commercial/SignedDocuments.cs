@@ -24,6 +24,7 @@ public static class SignedDocuments
     {
         try
         {
+            if(envelope is null||string.IsNullOrWhiteSpace(envelope.Payload)||string.IsNullOrWhiteSpace(envelope.Signature))throw new CryptographicException();
             var payload = Convert.FromBase64String(envelope.Payload);
             var signature = Convert.FromBase64String(envelope.Signature);
             if (payload.Length > 32_768 || signature.Length != 64) throw new CryptographicException();

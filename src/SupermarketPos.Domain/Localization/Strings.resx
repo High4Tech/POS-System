@@ -1411,4 +1411,14 @@
   <data name="License_RequestCopied" xml:space="preserve"><value>Activation request copied. Send it privately to High4Tech support.</value></data>
   <data name="License_CopyRequest" xml:space="preserve"><value>Copy activation request</value></data>
   <data name="License_PasteResponse" xml:space="preserve"><value>Paste activation response</value></data>
+  <data name="License_Module_pharmacy" xml:space="preserve"><value>Pharmacy</value></data>
+  <data name="License_Module_digital-services" xml:space="preserve"><value>Digital services</value></data>
+  <data name="License_Module_tech-retail" xml:space="preserve"><value>Tech retail</value></data>
+  <data name="License_Module_inventory" xml:space="preserve"><value>Inventory</value></data>
+  <data name="License_Module_reports" xml:space="preserve"><value>Reports</value></data>
+  <data name="License_Module_customers" xml:space="preserve"><value>Customer accounts</value></data>
+  <data name="License_Module_scanner" xml:space="preserve"><value>Mobile barcode scanner</value></data>
+  <data name="License_Module_sales" xml:space="preserve"><value>Register and checkout</value></data>
+  <data name="License_Module_warehousing" xml:space="preserve"><value>Warehousing and racks</value></data>
+  <data name="License_Module_purchases" xml:space="preserve"><value>Purchases</value></data>
 </root>

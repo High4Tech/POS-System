@@ -33,6 +33,9 @@ public sealed class PosDbContext : DbContext
         else if(changed.Any(e=>e is Product or ProductBarcode or Category or InventoryBatch or StockMovement or StockReconciliation))Require("inventory");
         if(changed.Any(e=>e is StockLocation or StockPlacement))Require("warehousing");
         if(changed.Any(e=>e is SerializedUnit or DeviceReturnRelease))Require("tech-retail");
+        if(changed.OfType<Product>().Any(p=>p.TrackSerial||p.HasWarranty))Require("tech-retail");
+        if(changed.OfType<Product>().Any(p=>p.MedicineReferenceId is not null||p.MedicineGeneric.Length>0||p.MedicineForm.Length>0||p.MedicineStrength.Length>0))Require("pharmacy");
+        if(changed.OfType<Product>().Any(p=>p.DefaultLocationId is not null))Require("warehousing");
         if(changed.Any(e=>e is MedicineReference or CatalogImport))Require("pharmacy");
         if(changed.Any(e=>e is AccountPayment or CustomerCreditMovement))Require("customers");
     }

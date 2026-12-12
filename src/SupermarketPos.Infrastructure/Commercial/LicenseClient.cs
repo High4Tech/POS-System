@@ -36,7 +36,9 @@ public sealed class LicenseClient(PublisherOptions options, ProtectedLocalStore 
     public void Import(string json)
     {
         if (json.Length > 64_000) throw new CommercialException("License_Invalid");
-        var envelope = JsonSerializer.Deserialize<SignedEnvelope>(json, SignedDocuments.Json) ?? throw new CommercialException("License_Invalid");
+        SignedEnvelope envelope;
+        try{envelope=JsonSerializer.Deserialize<SignedEnvelope>(json,SignedDocuments.Json)??throw new CommercialException("License_Invalid");}
+        catch(JsonException error){throw new CommercialException("License_Invalid",error);}
         var claims = SignedDocuments.License(envelope, options.PublicKeyPem, device, options.Major);
         if(claims.Schema==2&&envelope!=Certificate)
         {

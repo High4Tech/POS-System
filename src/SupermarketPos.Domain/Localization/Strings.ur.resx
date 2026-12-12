@@ -1411,4 +1411,14 @@
   <data name="License_RequestCopied" xml:space="preserve"><value>ایکٹیویشن درخواست کاپی ہو گئی۔ اسے نجی طور پر ہائی فور ٹیک سپورٹ کو بھیجیں۔</value></data>
   <data name="License_CopyRequest" xml:space="preserve"><value>ایکٹیویشن درخواست کاپی کریں</value></data>
   <data name="License_PasteResponse" xml:space="preserve"><value>ایکٹیویشن کا جواب پیسٹ کریں</value></data>
+  <data name="License_Module_pharmacy" xml:space="preserve"><value>فارمیسی</value></data>
+  <data name="License_Module_digital-services" xml:space="preserve"><value>ڈیجیٹل سروسز</value></data>
+  <data name="License_Module_tech-retail" xml:space="preserve"><value>ٹیک ریٹیل</value></data>
+  <data name="License_Module_inventory" xml:space="preserve"><value>اسٹاک</value></data>
+  <data name="License_Module_reports" xml:space="preserve"><value>رپورٹس</value></data>
+  <data name="License_Module_customers" xml:space="preserve"><value>گاہکوں کے کھاتے</value></data>
+  <data name="License_Module_scanner" xml:space="preserve"><value>موبائل بارکوڈ اسکینر</value></data>
+  <data name="License_Module_sales" xml:space="preserve"><value>رجسٹر اور ادائیگی</value></data>
+  <data name="License_Module_warehousing" xml:space="preserve"><value>گودام اور ریک</value></data>
+  <data name="License_Module_purchases" xml:space="preserve"><value>خریداری</value></data>
 </root>

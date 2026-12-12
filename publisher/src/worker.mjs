@@ -1,6 +1,6 @@
 import {sha,verify} from './crypto.mjs';
 import {adminHtml,adminJs} from './admin.mjs';
-import {adminIdentity,requireSameOrigin} from './auth.mjs';
+import {adminIdentity,requireSameOrigin,localDevelopment} from './auth.mjs';
 import {activation,licensingAdmin,publicKeys} from './licensing.mjs';
 const now=()=>new Date().toISOString(),uuid=()=>crypto.randomUUID();
 const json=(body,status=200)=>new Response(JSON.stringify(body),{status,headers:{'content-type':'application/json','cache-control':'no-store','x-content-type-options':'nosniff'}});
@@ -13,7 +13,7 @@ async function body(r){
  const bytes=new Uint8Array(size);let offset=0;for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.length;}
  return JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));
 }
-async function audit(db,action,target){await db.prepare('INSERT INTO audit VALUES(?,?,?,?,?)').bind(uuid(),'publisher-admin',action,target,now()).run();}
+async function audit(db,actor,action,target){await db.prepare('INSERT INTO audit VALUES(?,?,?,?,?)').bind(uuid(),actor,action,target,now()).run();}
 async function authorizeCertificate(env,envelope){
  const c=await verify(envelope,publicKeys(env));
  if(![1,2].includes(c.schema)||c.product!=='supermarketpos'||c.kind==='trial'&&Date.parse(c.expiresAt)<=Date.now())throw Error('AUTH');
@@ -35,6 +35,7 @@ function eligible(r,claims,channel,current){
 export default {async fetch(request,env){
  try{
   const url=new URL(request.url),p=url.pathname,method=request.method;
+  if(env.ENVIRONMENT==='development'&&!localDevelopment(request,env))env={...env,ENVIRONMENT:'production'};
   if(url.protocol!=='https:'&&env.ENVIRONMENT!=='development')return json({error:'HTTPS required'},400);
   if(p==='/health'||p==='/v1/health')return json({ok:true,environment:env.ENVIRONMENT,service:'high4tech-pos-licensing',schema:2});
   if(!await rate(request,env))return json({error:'Try again later'},429);
@@ -46,11 +47,11 @@ export default {async fetch(request,env){
    if(p==='/admin/releases'&&method==='POST'){
     const r=await verify(b.envelope,publicKeys(env));
     if(r.schema!==1||r.product!=='supermarketpos'||!['stable','testing','development'].includes(r.channel)||r.fileName!==b.objectKey||!/^[-A-Za-z0-9_.]+-full\.nupkg$/.test(r.fileName)||!Number.isSafeInteger(r.size)||r.size<=0||r.size>2000000000||!/^[a-fA-F0-9]{64}$/.test(r.sha256)||!/^(?:[a-fA-F0-9]{40}|[a-fA-F0-9]{64})$/.test(r.publisherThumbprint)||!/^\d+\.\d+\.\d+$/.test(r.version)||!/^\d+\.\d+\.\d+$/.test(r.minimumVersion)||!Number.isFinite(Date.parse(r.publishedAt))||!['security','bugfix','minor','major'].includes(r.kind)||typeof(r.notes||'')!=='string'||(r.notes||'').length>8000)throw Error('INPUT');
-    const id=uuid();await env.DB.prepare('INSERT INTO releases VALUES(?,?,?,?,?,?,?)').bind(id,r.version,r.edition,r.channel,JSON.stringify(b.envelope),r.fileName,now()).run();await audit(env.DB,'release.published',id);return json({id},201);
+    const id=uuid();await env.DB.prepare('INSERT INTO releases VALUES(?,?,?,?,?,?,?)').bind(id,r.version,r.edition,r.channel,JSON.stringify(b.envelope),r.fileName,now()).run();await audit(env.DB,actor.email,'release.published',id);return json({id},201);
    }
    if(p==='/admin/reports'&&method==='POST'){
     if(!['Open','Investigating','Resolved'].includes(b.status))throw Error('INPUT');
-    await env.DB.prepare('UPDATE reports SET status=?,fixed_release=? WHERE id=?').bind(b.status,b.fixedRelease||null,text(b.id)).run();await audit(env.DB,'report.updated',b.id);return json({ok:true});
+    await env.DB.prepare('UPDATE reports SET status=?,fixed_release=? WHERE id=?').bind(b.status,b.fixedRelease||null,text(b.id)).run();await audit(env.DB,actor.email,'report.updated',b.id);return json({ok:true});
    }
    return json({error:'Not found'},404);
   }

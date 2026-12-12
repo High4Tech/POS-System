@@ -174,7 +174,7 @@ public partial class BusinessSettingsWindow : Window
     {
         var f=new BusinessForm();var input=new ActivationInput();
         string summary;try{summary=_license.Current is{} c?T("License_Activated")+" · "+c.Edition+" · "+T("License_UpdatesUntil")+" "+c.UpdatesUntil.ToString("d"):T(_license.Options.Commercial?"License_Required":"License_Development");
-            if(_license.Current is{} details){f.Add("Setup_StoreName",new TextBlock{Text=details.Business??_profile.StoreName,TextWrapping=TextWrapping.Wrap});f.Add("License_DeviceLabel",new TextBlock{Text=details.DeviceLabel??Environment.MachineName});f.Add("License_Modules",new TextBlock{Text=string.Join(", ",details.Modules??LicensedModules.All),TextWrapping=TextWrapping.Wrap},true);}
+            if(_license.Current is{} details){f.Add("Setup_StoreName",new TextBlock{Text=details.Business??_profile.StoreName,TextWrapping=TextWrapping.Wrap});f.Add("License_DeviceLabel",new TextBlock{Text=details.DeviceLabel??Environment.MachineName});f.Add("License_Modules",new TextBlock{Text=string.Join(", ",(details.Modules??LicensedModules.All).Select(module=>T("License_Module_"+module))),TextWrapping=TextWrapping.Wrap},true);}
         }catch{summary=T("License_Invalid");}
         f.Add("License_Status",new TextBlock{Text=summary,TextWrapping=TextWrapping.Wrap},true);
         f.Text("License_Key",input,nameof(input.Key),true,128);f.Text("License_DeviceLabel",input,nameof(input.Label));
