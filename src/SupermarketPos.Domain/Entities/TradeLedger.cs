@@ -91,12 +91,12 @@ public sealed class SerializedUnit
         PurchaseCost=purchaseCost;
     }
 
-    public void Sell(int saleId, DateTime soldOn, int warrantyMonths)
+    public void Sell(int saleId, DateTime soldOn, int warrantyMonths,DateTime? warrantyUntil=null)
     {
         if (SaleId.HasValue) throw new DomainException("This serial or IMEI has already been sold.");
         SaleId = saleId;
         SoldOn = soldOn;
-        WarrantyUntil = warrantyMonths > 0 ? soldOn.Date.AddMonths(warrantyMonths) : null;
+        WarrantyUntil = warrantyUntil??(warrantyMonths > 0 ? soldOn.Date.AddMonths(warrantyMonths) : null);
     }
 
     public void ReleaseReturned(int originalSaleId)

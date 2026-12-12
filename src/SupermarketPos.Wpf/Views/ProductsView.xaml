@@ -243,11 +243,4 @@
                     </StackPanel>
                 </Border>
             </Viewbox>
-        </Grid><Grid IsVisibleChanged="EditorVisibilityChanged" KeyboardNavigation.TabNavigation="Cycle" Background="#660F172A" Visibility="{Binding IsEditorOpen, Converter={StaticResource BoolToVis}}">
-            <Viewbox Style="{StaticResource DialogFit}">
-                <Border Style="{StaticResource Card}" Width="{DynamicResource ProductDialogWidth}" Padding="24">
-                    <views:ProductEditorView />
-                </Border>
-            </Viewbox>
-        </Grid></Grid>
-</UserControl>
+        </Grid><Grid IsVisibleChanged="EditorVisibilityChanged" SizeChanged="EditorSizeChanged" KeyboardNavigation.TabNavigation="Cycle" Background="#660F172A" Visibility="{Binding IsEditorOpen,Converter={StaticResource BoolToVis}}"><Border x:Name="ProductDialogCard" Style="{StaticResource Card}" Padding="0" Margin="24" HorizontalAlignment="Center" VerticalAlignment="Center"><views:ProductEditorView/></Border></Grid></Grid></UserControl>

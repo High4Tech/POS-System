@@ -48,7 +48,7 @@ public sealed class FbrCompliance(PosDbContext db) : IBusinessCompliance
         var products=await db.Products.AsNoTracking().Where(p=>productIds.Contains(p.Id)).ToArrayAsync(ct);
         if(!profile.LooseGoodsAvailable && products.Any(p=>p.Unit!=SupermarketPos.Domain.Common.Unit.Piece))
             throw new BusinessValidationException(profile.IsPharmacy?"Pharmacy_PackedOnly":"Measure_InvalidProduct");
-        if(!profile.DeviceTrackingAvailable && products.Any(p=>p.TrackSerial||p.WarrantyMonths>0))
+        if(!profile.DeviceTrackingAvailable && products.Any(p=>p.TrackSerial||p.HasWarranty))
             throw new BusinessValidationException("Trade_DeviceUnavailable");
         if(!profile.IsPharmacy && cart.Lines.Any(l=>l.MedicineUnit is not null))
             throw new BusinessValidationException("Pharmacy_Only");

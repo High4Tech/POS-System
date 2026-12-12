@@ -63,11 +63,11 @@ public sealed class SaleLine
     public decimal VatAmount => Money.Round2(LineGross - NetAmount);
 
     public int SerialCycle { get; private set; }
-    public void SetWarranty(int months, DateTime soldOn, SerializedUnit? unit)
+    public void SetWarranty(int months, DateTime soldOn, SerializedUnit? unit,DateTime? warrantyUntil=null)
     {
         SerialCycle=unit?.SaleCycle??0;
         WarrantyMonths = months;
-        WarrantyUntil = months > 0 ? soldOn.Date.AddMonths(months) : null;
+        WarrantyUntil = warrantyUntil??(months > 0 ? soldOn.Date.AddMonths(months) : null);
         Imei1 = unit?.Imei1;
         Imei2 = unit?.Imei2;
     }

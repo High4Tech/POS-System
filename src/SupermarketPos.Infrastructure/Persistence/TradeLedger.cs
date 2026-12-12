@@ -117,7 +117,7 @@ public sealed class TradeLedger(PosDbContext db, IUnitOfWork work) : ITradeLedge
 
     public async Task ValidateProductTrackingAsync(Product product, CancellationToken ct = default)
     {
-        if(product.TrackSerial||product.WarrantyMonths>0)await EnsureElectronicsAllowedAsync(ct);
+        if(product.TrackSerial||product.HasWarranty)await EnsureElectronicsAllowedAsync(ct);
         var registered = await db.SerializedUnits.CountAsync(u => u.ProductId == product.Id && u.SaleId == null, ct);
         if (!product.TrackSerial && registered > 0 || registered > product.StockQuantity)
             throw new DomainException("Keep serial tracking enabled and stock at least as high as the registered devices on hand.");

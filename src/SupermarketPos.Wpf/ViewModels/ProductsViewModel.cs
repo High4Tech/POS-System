@@ -477,7 +477,7 @@ public sealed partial class ProductsViewModel : ObservableObject
                     if(!IsPurchaseEntry&&string.IsNullOrWhiteSpace(Editor.Stock))product.MarkStockUntracked();
                     if(!IsPharmacy)product.SetRetailKind(Editor.RetailType=="loose"?"loose":unit==Unit.Piece?"labeled":"loose");
                     product.SetExpiryTracking(Editor.TrackExpiry);
-                    product.SetSerialTracking(Editor.TrackSerial, warrantyMonths);
+                    product.SetSerialTracking(Editor.TrackSerial, warrantyMonths);product.SetWarrantyPolicy(Editor.WarrantyDaysForSave,Editor.WarrantyDateForSave);
                     if(DeviceTrackingAvailable)product.SetRetailDetails(Editor.Brand,Editor.Model,Editor.Sku);
                     if(CatalogSelection is{} source){product.SetCatalogKey(source.Key);product.SetCatalogDetails(Editor.CatalogDetails.Length>0?Editor.CatalogDetails:Views.ReferenceText.Format(source.Details));}
                     product.SetImagePath(Editor.ImagePath);
@@ -485,7 +485,7 @@ public sealed partial class ProductsViewModel : ObservableObject
                     product.SetPurchaseCost(purchaseCost);
                     product.SetSupplier(Editor.SupplierId == 0 ? null : Editor.SupplierId);
                     if (Editor.TrackExpiry && stock != 0m)
-                        assigned = product.RecordBatch(Editor.BatchLot, RequireBatchExpiry(), stock, product.SupplierId, now,purchaseCost:product.PurchaseCost);
+                        assigned = product.RecordOpeningBatch(Editor.BatchLot, RequireBatchExpiry(), stock, product.SupplierId, now,purchaseCost:product.PurchaseCost);
                     await _products.AddAsync(product, token);
                     await _uow.SaveChangesAsync(token);
                     if (stock != 0m)
@@ -506,7 +506,7 @@ public sealed partial class ProductsViewModel : ObservableObject
                     if(!IsPharmacy)product.SetRetailKind(unit==Unit.Piece?"labeled":"loose");
                     var adjustment = IsPharmacy || Editor.TrackExpiry ? 0m : stock - product.StockQuantity;
                     product.SetExpiryTracking(Editor.TrackExpiry);
-                    product.SetSerialTracking(Editor.TrackSerial, warrantyMonths);
+                    product.SetSerialTracking(Editor.TrackSerial, warrantyMonths);product.SetWarrantyPolicy(Editor.WarrantyDaysForSave,Editor.WarrantyDateForSave);
                     if(DeviceTrackingAvailable)product.SetRetailDetails(Editor.Brand,Editor.Model,Editor.Sku);
                     if(!product.StockTracked&&stock!=0)throw new DomainException("Pharmacy_VerifyStockFirst");
                     if (!IsPharmacy&&!Editor.TrackExpiry&&product.StockTracked) product.SetStock(stock);
@@ -521,7 +521,7 @@ public sealed partial class ProductsViewModel : ObservableObject
                     product.SetSupplier(Editor.SupplierId == 0 ? null : Editor.SupplierId);
                     if (assignment > 0m)
                     {
-                        assigned = product.RecordBatch(Editor.BatchLot, RequireBatchExpiry(), assignment, product.SupplierId, now, fromExistingStock: true,purchaseCost:product.PurchaseCost);
+                        assigned = product.RecordOpeningBatch(Editor.BatchLot, RequireBatchExpiry(), assignment, product.SupplierId, now, fromExistingStock: true,purchaseCost:product.PurchaseCost);
                         await _uow.SaveChangesAsync(token);
                         _uow.RecordMovement(new StockMovement(product.Id, product.Name, 0m, StockMovementKind.BatchAssignment,
                             now, assignment.ToString("0.###", CultureInfo.InvariantCulture), assigned));
@@ -532,7 +532,7 @@ public sealed partial class ProductsViewModel : ObservableObject
                 product.ConfigurePackaging(Editor.PurchaseUnit,Editor.UsesPackaging?packageUnits:1,Editor.UsesPackaging?Editor.PackageBarcode:null,Editor.UsesPackaging?ParseOptional(Editor.PackageCost):null,Editor.UsesPackaging?ParseOptional(Editor.PackagePrice):null,ParseOptional(Editor.MinimumStock));
                 if(IsPharmacy)
                 {
-                    if(product.TrackSerial||product.WarrantyMonths>0)throw new DomainException("Pharmacy_Only");
+                    if(product.TrackSerial||product.HasWarranty)throw new DomainException("Pharmacy_Only");
                     if(!int.TryParse(Editor.UnitsPerStrip,out var stripUnits))throw new DomainException("Pharmacy_InvalidUnits");
                     if (Editor.MedicineUnit.Length == 0) product.LeaveSellingUnitUnspecified();
                     else

@@ -7,6 +7,8 @@ public sealed class InventoryBatch
     public int Id { get; private set; }
     public int ProductId { get; private set; }
     public string Lot { get; private set; } = "";
+    public bool IsInternalReference{get;private set;}
+    public void MarkInternalReference()=>IsInternalReference=true;
     public DateOnly ExpiryDate { get; private set; }
     public long BaseQuantity { get; private set; }
     public Unit BaseUnit { get; private set; }

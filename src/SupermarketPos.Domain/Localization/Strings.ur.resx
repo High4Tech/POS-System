@@ -1363,7 +1363,7 @@
   <data name="Statement_MoveSaleReturn" xml:space="preserve"><value>فروخت کی واپسی</value></data>
   <data name="Statement_From" xml:space="preserve"><value>سے</value></data>
   <data name="Statement_To" xml:space="preserve"><value>تک</value></data>
-<data name="Products_SaveNext" xml:space="preserve"><value>محفوظ کریں اور اگلی پروڈکٹ</value></data><data name="Features_Warehousing" xml:space="preserve"><value>گودام، ریک اور شیلف</value></data><data name="Products_QuickEntry" xml:space="preserve"><value>فوری پروڈکٹ اندراج / درآمد</value></data><data name="Products_SaveRows" xml:space="preserve"><value>درست قطاریں محفوظ کریں</value></data><data name="Products_PasteRows" xml:space="preserve"><value>قطاریں پیسٹ کریں</value></data><data name="Products_RowResult" xml:space="preserve"><value>{0} محفوظ · {1} کو درست کریں</value></data><data name="Products_PriceRequired" xml:space="preserve"><value>فروخت کی قیمت *</value></data><data name="Products_IgnoreColumn" xml:space="preserve"><value>کالم نظر انداز کریں</value></data><data name="Products_NameRequired" xml:space="preserve"><value>نام *</value></data><data name="Products_SelectExactCatalog" xml:space="preserve"><value>محفوظ کرنے سے پہلے درست پروڈکٹ منتخب کریں۔</value></data>
+<data name="Products_SaveNext" xml:space="preserve"><value>محفوظ کریں اور اگلی پروڈکٹ</value></data><data name="Features_Warehousing" xml:space="preserve"><value>گودام، ریک اور شیلف</value></data><data name="Products_QuickEntry" xml:space="preserve"><value>فوری پروڈکٹ اندراج / درآمد</value></data><data name="Products_SaveRows" xml:space="preserve"><value>درست قطاریں محفوظ کریں</value></data><data name="Products_PasteRows" xml:space="preserve"><value>قطاریں پیسٹ کریں</value></data><data name="Products_RowResult" xml:space="preserve"><value>{0} محفوظ · {1} کو درست کریں</value></data><data name="Products_PriceRequired" xml:space="preserve"><value>فروخت کی قیمت (PKR) *</value></data><data name="Products_IgnoreColumn" xml:space="preserve"><value>کالم نظر انداز کریں</value></data><data name="Products_NameRequired" xml:space="preserve"><value>نام *</value></data><data name="Products_SelectExactCatalog" xml:space="preserve"><value>محفوظ کرنے سے پہلے درست پروڈکٹ منتخب کریں۔</value></data>
 <data name="Products_AddCatalog" xml:space="preserve"><value>کیٹلاگ سے شامل کریں</value></data>
 <data name="Products_SharedDefaults" xml:space="preserve"><value>مشترکہ معلومات</value></data>
 <data name="Products_PreviewRows" xml:space="preserve"><value>قطاروں کا پیش منظر</value></data>
@@ -1384,4 +1384,25 @@
 <data name="Products_StockUnit" xml:space="preserve"><value>ابتدائی اسٹاک کا یونٹ (خالی = بنیادی یونٹ)</value></data>
 <data name="Products_ImportIdentityRequired" xml:space="preserve"><value>درآمد کا پیش منظر دیکھنے سے پہلے نام یا بارکوڈ کا کالم منتخب کریں۔</value></data>
 <data name="Products_CategoryRequired" xml:space="preserve"><value>زمرہ *</value></data>
+<data name="Products_Quantity" xml:space="preserve">
+    <value>مقدار</value>
+  </data>
+<data name="Warranty_duration" xml:space="preserve">
+    <value>فروخت کے دن سے مدت</value>
+  </data>
+<data name="Warranty_fixed" xml:space="preserve">
+    <value>مقررہ اختتامی تاریخ</value>
+  </data>
+<data name="Warranty_days" xml:space="preserve">
+    <value>دن</value>
+  </data>
+<data name="Warranty_months" xml:space="preserve">
+    <value>ماہ</value>
+  </data>
+<data name="Warranty_years" xml:space="preserve">
+    <value>سال</value>
+  </data>
+<data name="Batch_InternalReference" xml:space="preserve">
+    <value>اندرونی حوالہ</value>
+  </data>
 </root>

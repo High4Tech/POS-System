@@ -89,7 +89,7 @@ public sealed partial class ProductEditViewModel : ObservableObject
     public string RetailType{get=>_retailType;set{if(SetProperty(ref _retailType,value)){SellingMethod=value=="pack"?"pack":value=="loose"?"weight":"piece";OnPropertyChanged(nameof(ShowBarcode));}}}
     public bool ShowBarcode=>IsPharmacy||RetailType!="loose";
     private bool _warrantyEnabled;
-    public bool WarrantyEnabled{get=>_warrantyEnabled;set{if(SetProperty(ref _warrantyEnabled,value))WarrantyMonths=value?"":"0";}}
+    public bool WarrantyEnabled{get=>_warrantyEnabled;set{if(SetProperty(ref _warrantyEnabled,value))SyncWarrantyMonths();}}
     public bool IsNew => Id is null;
     public bool CanAssignBatch => TrackExpiry && !IsNew && UnassignedStock > 0m;
     public bool CanRestockNormally => !TrackExpiry && !IsNew && (!IsPharmacy || StockTracked);
@@ -115,7 +115,7 @@ public sealed partial class ProductEditViewModel : ObservableObject
         TrackExpiry = HasExistingBatches = false;
         TrackSerial = false;
         Brand=Model=Sku="";
-        _warrantyEnabled=false;OnPropertyChanged(nameof(WarrantyEnabled));WarrantyMonths = "0";
+        LoadWarranty(null);
         BatchLot = BatchQuantity = "";
         BatchExpiry = null;
         UnassignedStock = 0m;
@@ -149,7 +149,7 @@ public sealed partial class ProductEditViewModel : ObservableObject
         TrackExpiry = p.TrackExpiry;
         TrackSerial = p.TrackSerial;
         _retailType=p.Kind=="loose"?"loose":p.UnitsPerPackage>1?"pack":"labeled";OnPropertyChanged(nameof(RetailType));OnPropertyChanged(nameof(ShowBarcode));
-        _warrantyEnabled=p.WarrantyMonths>0;OnPropertyChanged(nameof(WarrantyEnabled));WarrantyMonths = p.WarrantyMonths.ToString(CultureInfo.InvariantCulture);
+        LoadWarranty(p);
         HasExistingBatches = p.Batches.Count > 0;
         BatchLot = BatchQuantity = "";
         BatchExpiry = null;
@@ -167,7 +167,7 @@ public sealed partial class ProductEditViewModel : ObservableObject
     }
     public void RefreshSelections()
     {
-        foreach(var field in new[]{nameof(SellingMethods),nameof(RetailTypes),nameof(MedicineUnits),nameof(PurchaseUnits),nameof(SaleUnits),nameof(BarcodeUnits),nameof(CategoryId),nameof(SupplierId),nameof(DefaultLocationId),nameof(SellingMethod),nameof(RetailType),nameof(MedicineUnit),nameof(PurchaseUnit),nameof(DefaultSellingUnit),nameof(OpeningStockUnit)})OnPropertyChanged(field);
+        foreach(var field in new[]{nameof(SellingMethods),nameof(RetailTypes),nameof(MedicineUnits),nameof(PurchaseUnits),nameof(SaleUnits),nameof(BarcodeUnits),nameof(WarrantyModes),nameof(WarrantyUnits),nameof(WarrantyCounts),nameof(WarrantyMode),nameof(WarrantyUnit),nameof(WarrantyCount),nameof(CategoryId),nameof(SupplierId),nameof(DefaultLocationId),nameof(SellingMethod),nameof(RetailType),nameof(MedicineUnit),nameof(PurchaseUnit),nameof(DefaultSellingUnit),nameof(OpeningStockUnit)})OnPropertyChanged(field);
     }
 
     [RelayCommand]

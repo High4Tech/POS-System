@@ -31,6 +31,7 @@ internal static partial class Program
         var view=new ProductsView{DataContext=model};content.Content=view;Pump();model.SetInventoryActive(true);
         model.NewCommand.Execute(null);model.Editor.CategoryId=category.Id;model.Editor.Name="Continuous entry one";model.Editor.Price="150";model.Editor.Stock="2";model.Editor.Barcode="ENTRY-ONE";Pump();
         Assert(model.Editor.VatPercent=="5"&&model.Editor.MinimumStock=="2","Category defaults fill missing business values without catalog prices");
+        ProductFormCorrectionChecks(sp,window,view,model,screens);
         Assert(Descendants(view).OfType<Button>().Single(b=>ReferenceEquals(b.Command,model.SaveNextCommand)).IsDefault,"Enter uses save-and-next for inventory creation");
         var overlay=Descendants(view).OfType<Grid>().Single(g=>g.IsVisible&&g.Background is SolidColorBrush brush&&brush.Color.A==102);
         Assert(Math.Abs(overlay.ActualWidth-view.ActualWidth)<1&&Math.Abs(overlay.ActualHeight-view.ActualHeight)<1,"Product popup backdrop spans the entire workspace under the navigation");
@@ -46,6 +47,7 @@ internal static partial class Program
         Assert((await sp.GetRequiredService<RegisterBarcodeLookup>().FindAsync("ENTRY-ONE"))?.Product.Id==saved.Id,"Changing a main barcode preserves its previous code as an association");
         await model.OpenProductAsync(saved.Id);model.Editor.AdditionalBarcodes.Clear();await model.SaveCommand.ExecuteAsync(null);
         Assert(await sp.GetRequiredService<RegisterBarcodeLookup>().FindAsync("ENTRY-ONE") is null&&(await sp.GetRequiredService<RegisterBarcodeLookup>().FindAsync("ENTRY-REPLACEMENT"))?.Product.Id==saved.Id,"Explicitly removing an association persists while keeping the primary barcode");
+        await shell.ShowPosCommand.ExecuteAsync(null);var cardsModel=(PosViewModel)shell.CurrentViewModel!;var cardsView=new PosView{DataContext=cardsModel};content.Content=cardsView;Pump();await ProductCardCorrectionChecks(cardsView,cardsModel,screens,window);await shell.ShowProductsCommand.ExecuteAsync(null);content.Content=view;model.SetInventoryActive(true);Pump();
         var pending=model.QuickEntryCommand.ExecuteAsync(null);Pump();var panel=Descendants(window).OfType<ProductEntryPanel>().Single();
         var good=new ProductEntryRow{Name="Bulk valid",Barcode="ENTRY-BULK",Category=category.Name,Price="75",Stock="3"};
         var invalid=new ProductEntryRow{Name="Bulk correction",Barcode="ENTRY-CORRECTION",Category=category.Name,Price="wrong",Stock="1"};panel.Rows.Add(good);panel.Rows.Add(invalid);

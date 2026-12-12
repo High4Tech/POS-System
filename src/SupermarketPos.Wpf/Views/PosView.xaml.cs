@@ -11,6 +11,13 @@ namespace SupermarketPos.Wpf.Views;
 
 public partial class PosView : UserControl
 {
+    private async void ProductCardClick(object sender,MouseButtonEventArgs e)
+    {
+        for(var source=e.OriginalSource as DependencyObject;source is not null&&!ReferenceEquals(source,sender);source=source is Visual or System.Windows.Media.Media3D.Visual3D?VisualTreeHelper.GetParent(source):LogicalTreeHelper.GetParent(source))
+            if(source is System.Windows.Controls.Primitives.ButtonBase)return;
+        if(sender is FrameworkElement{DataContext:RegisterProductTile tile}&&DataContext is PosViewModel model)
+        {e.Handled=true;FocusSearch();await model.AddFromResultsCommand.ExecuteAsync(tile.Product);}
+    }
     private int _searchIndex = -1;
     private void OpenCartActions(object sender,RoutedEventArgs e)
     {

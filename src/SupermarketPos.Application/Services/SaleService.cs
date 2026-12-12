@@ -70,7 +70,7 @@ public sealed class SaleService : ISaleService
             var now = _clock();
             var saleLines = new List<SaleLine>();
             var allocated = new Dictionary<int, InventoryBatch>();
-            var devices = new List<(SerializedUnit Unit, int Warranty)>();
+            var devices = new List<(SerializedUnit Unit, int Warranty,DateTime? Until)>();
 
             foreach (var charge in summary.LineCharges)
             {
@@ -95,7 +95,7 @@ public sealed class SaleService : ISaleService
                         throw new DomainException("Select one registered serial or IMEI for every tracked device.");
                     device = await _ledger.AvailableUnitAsync(product.Id, serial, token);
                     if (devices.Any(item => item.Unit.Id == device.Id)) throw new DomainException("The same device appears twice in this sale.");
-                    devices.Add((device, product.WarrantyMonths));
+                    devices.Add((device, product.WarrantyMonths,product.WarrantyEndsOn(now)));
                 }
                 if (serial is not null && (saleLines.Any(line => line.ProductId == product.Id && line.SerialNumber == serial) ||
                     !product.TrackSerial && await _sales.HasSoldSerialAsync(product.Id, serial, token)))
@@ -121,7 +121,7 @@ public sealed class SaleService : ISaleService
                 saleLines[^1].SetDispensing(!product.StockTracked,charge.Line.PrescriptionChecked,charge.Line.DispensingReference);
                 if(product.StockTracked&&_locations is not null)saleLines[^1].SetLocation(await _locations.AllocateSaleAsync(product,batch?.Id,MeasuredGoods.BaseQuantity(charge.Line.Quantity,product.Unit),charge.Line.LocationId,token));
                 saleLines[^1].SetMeasurement(charge.Line.UnitCode,MeasuredGoods.BaseQuantity(charge.Line.Quantity,product.Unit));
-                saleLines[^1].SetWarranty(product.WarrantyMonths, now, device);
+                saleLines[^1].SetWarranty(product.WarrantyMonths, now, device,product.WarrantyEndsOn(now));
             }
 
             var receiptNo = await _receiptNumbers.NextAsync(now, token);
@@ -140,7 +140,7 @@ public sealed class SaleService : ISaleService
 
             await _sales.AddAsync(sale, token);
             await _uow.SaveChangesAsync(token);
-            foreach (var device in devices) device.Unit.Sell(sale.Id, now, device.Warranty);
+            foreach (var device in devices) device.Unit.Sell(sale.Id, now, device.Warranty,device.Until);
             if (_compliance is not null) await _compliance.CaptureAsync(sale, token);
             foreach (var line in saleLines.Where(l=>!l.StockUntracked))
                 _uow.RecordMovement(new StockMovement(line.ProductId, line.Name, -MeasuredGoods.Quantity(line.BaseQuantity,cart.Lines.First(l=>l.Product.Id==line.ProductId).Product.Unit),

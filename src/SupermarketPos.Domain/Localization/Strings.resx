@@ -1363,7 +1363,7 @@
   <data name="Statement_MoveSaleReturn" xml:space="preserve"><value>Sale return</value></data>
   <data name="Statement_From" xml:space="preserve"><value>From</value></data>
   <data name="Statement_To" xml:space="preserve"><value>To</value></data>
-<data name="Products_SaveNext" xml:space="preserve"><value>Save &amp; Next</value></data><data name="Features_Warehousing" xml:space="preserve"><value>Warehouses, racks and shelves</value></data><data name="Products_QuickEntry" xml:space="preserve"><value>Quick product entry / import</value></data><data name="Products_SaveRows" xml:space="preserve"><value>Save valid rows</value></data><data name="Products_PasteRows" xml:space="preserve"><value>Paste rows</value></data><data name="Products_RowResult" xml:space="preserve"><value>{0} saved · {1} need correction</value></data><data name="Products_PriceRequired" xml:space="preserve"><value>Selling price *</value></data><data name="Products_IgnoreColumn" xml:space="preserve"><value>Ignore column</value></data><data name="Products_NameRequired" xml:space="preserve"><value>Name *</value></data><data name="Products_SelectExactCatalog" xml:space="preserve"><value>Select the exact catalog item before saving.</value></data>
+<data name="Products_SaveNext" xml:space="preserve"><value>Save &amp; Next</value></data><data name="Features_Warehousing" xml:space="preserve"><value>Warehouses, racks and shelves</value></data><data name="Products_QuickEntry" xml:space="preserve"><value>Quick product entry / import</value></data><data name="Products_SaveRows" xml:space="preserve"><value>Save valid rows</value></data><data name="Products_PasteRows" xml:space="preserve"><value>Paste rows</value></data><data name="Products_RowResult" xml:space="preserve"><value>{0} saved · {1} need correction</value></data><data name="Products_PriceRequired" xml:space="preserve"><value>Selling price (PKR) *</value></data><data name="Products_IgnoreColumn" xml:space="preserve"><value>Ignore column</value></data><data name="Products_NameRequired" xml:space="preserve"><value>Name *</value></data><data name="Products_SelectExactCatalog" xml:space="preserve"><value>Select the exact catalog item before saving.</value></data>
 <data name="Products_AddCatalog" xml:space="preserve"><value>Add from catalog</value></data>
 <data name="Products_SharedDefaults" xml:space="preserve"><value>Shared values</value></data>
 <data name="Products_PreviewRows" xml:space="preserve"><value>Preview rows</value></data>
@@ -1384,4 +1384,25 @@
 <data name="Products_StockUnit" xml:space="preserve"><value>Opening stock unit (blank = base unit)</value></data>
 <data name="Products_ImportIdentityRequired" xml:space="preserve"><value>Map a name or barcode column before previewing the import.</value></data>
 <data name="Products_CategoryRequired" xml:space="preserve"><value>Category *</value></data>
+<data name="Products_Quantity" xml:space="preserve">
+    <value>Quantity</value>
+  </data>
+<data name="Warranty_duration" xml:space="preserve">
+    <value>Duration from sale date</value>
+  </data>
+<data name="Warranty_fixed" xml:space="preserve">
+    <value>Specific expiry date</value>
+  </data>
+<data name="Warranty_days" xml:space="preserve">
+    <value>Days</value>
+  </data>
+<data name="Warranty_months" xml:space="preserve">
+    <value>Months</value>
+  </data>
+<data name="Warranty_years" xml:space="preserve">
+    <value>Years</value>
+  </data>
+<data name="Batch_InternalReference" xml:space="preserve">
+    <value>Internal reference</value>
+  </data>
 </root>

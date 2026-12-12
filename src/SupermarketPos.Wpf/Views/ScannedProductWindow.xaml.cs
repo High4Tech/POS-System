@@ -11,6 +11,8 @@ public partial class ScannedProductWindow : Window
     public ScannedProductWindow(ProductsViewModel model)
     {
         InitializeComponent();
+        SizeToContent=SizeToContent.Manual;
+        Width=Math.Min(900,SystemParameters.WorkArea.Width-40);Height=Math.Min(900,SystemParameters.WorkArea.Height-40);
         _model = model;
         DataContext = model;
         _model.PropertyChanged += CloseWhenEditorFinishes;

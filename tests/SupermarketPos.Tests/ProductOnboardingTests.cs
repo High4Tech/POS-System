@@ -11,6 +11,14 @@ namespace SupermarketPos.Tests;
 
 public sealed class ProductOnboardingTests
 {
+    [Fact]public void OpeningStockReferencesAreGeneratedWithoutPretendingToBeManufacturerLots()
+    {
+        var p=new Product("B","Opening",10,0,Unit.Piece,0,1);p.SetExpiryTracking(true);
+        var date=new DateTime(2026,12,12);var expiry=DateOnly.FromDateTime(date.AddYears(1));
+        var generated=p.RecordOpeningBatch(null,expiry,2,null,date);var scanned=p.RecordOpeningBatch("ACTUAL-LOT",expiry,3,null,date);
+        Assert.True(generated.IsInternalReference);Assert.StartsWith("OPEN-",generated.Lot);Assert.Equal(20,generated.Lot.Length);
+        Assert.False(scanned.IsInternalReference);Assert.Equal("ACTUAL-LOT",scanned.Lot);Assert.Equal(5,p.StockQuantity);
+    }
     [Theory][InlineData("Panadol tablet 500mg","panadol",true)][InlineData("Paracetamol tablet","paracetmol",true)][InlineData("Samsung Galaxy A55 128GB","samsng galaxy",true)][InlineData("Panadol 500mg","amoxicillin",false)]
     public void SpellingSuggestionsNeverBecomeAutomaticIdentities(string name,string query,bool expected)=>Assert.Equal(expected,ProductSearch.Similar(name,query));
 

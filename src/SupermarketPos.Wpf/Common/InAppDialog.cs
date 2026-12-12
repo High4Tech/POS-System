@@ -20,16 +20,19 @@ public static class InAppDialog
         var covered=root.Children.OfType<UIElement>().Concat(siblings).Where(c=>c.IsHitTestVisible).ToArray();foreach(var c in covered)c.IsHitTestVisible=false;
         var overlay=new Grid{Background=new SolidColorBrush(Color.FromArgb(110,15,23,42)),Margin=new Thickness(0),Focusable=true};
         Panel.SetZIndex(overlay,int.MaxValue);Grid.SetRowSpan(overlay,Math.Max(1,root is Grid g?g.RowDefinitions.Count:1));Grid.SetColumnSpan(overlay,Math.Max(1,root is Grid grid?grid.ColumnDefinitions.Count:1));
-        Viewbox? fit=null;if(!sizeToContent&&contentWidth is{} width){fit=new Viewbox{Child=new Border{Width=width,Child=content}};fit.SetResourceReference(FrameworkElement.StyleProperty,"DialogFit");}
+        var productEditor=content is Views.ProductEditorView;
+        Viewbox? fit=null;if(!productEditor&&!sizeToContent&&contentWidth is{} width){fit=new Viewbox{Child=new Border{Width=width,Child=content}};fit.SetResourceReference(FrameworkElement.StyleProperty,"DialogFit");}
         var card=new Border{Child=fit is null?content:fit,Margin=new Thickness(20),Padding=new Thickness(16),CornerRadius=new CornerRadius(2),
             HorizontalAlignment=HorizontalAlignment.Center,VerticalAlignment=VerticalAlignment.Center};
         card.SetResourceReference(Border.BackgroundProperty,"SurfaceBrush");
+        if(productEditor)card.Padding=new Thickness(0);
         if(content is Views.ShortcutReference reference)card.PreviewMouseWheel+=(_,e)=>{reference.ScrollBy(e.Delta);e.Handled=true;};
         void FitCard()
         {
             var available=Math.Max(0,root.ActualWidth-40);
             card.MaxWidth=Math.Min(contentWidth is {} target && !sizeToContent?target+32:contentWidth??980,available);
             if(sizeToContent)card.Width=Math.Min(contentWidth??620,available);
+            if(productEditor)card.Width=Math.Min(contentWidth??836,available);
             card.MaxHeight=Math.Min(root.ActualHeight*.78,Math.Max(0,root.ActualHeight-40));
         }
         void ResizeCard(object sender,SizeChangedEventArgs args)=>FitCard();

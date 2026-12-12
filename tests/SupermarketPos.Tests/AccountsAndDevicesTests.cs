@@ -154,6 +154,20 @@ public sealed class AccountsAndDevicesTests
         Assert.Equal(1, check.Products.Single().StockQuantity);
     }
 
+    [Theory][InlineData(false)][InlineData(true)]
+    public async Task DaysAndFixedWarrantyDatesAreCapturedAtSaleAndSurvivePolicyChanges(bool fixedDate)
+    {
+        using var test=new TestDb();var product=Seed(test,true);product.SetSerialTracking(true,0);
+        var soldOn=new DateTime(2026,11,19);var expiry=fixedDate?soldOn.AddDays(9):soldOn.AddDays(45);
+        product.SetWarrantyPolicy(fixedDate?0:45,fixedDate?expiry:null);await test.Context.SaveChangesAsync();
+        var ledger=new TradeLedger(test.Context,new UnitOfWork(test.Context));await ledger.RegisterExistingAsync(product.Id,[UnitIdentifiers.Create("warranty-test")]);
+        var cart=new Cart();cart.AddOrIncrement(product,1,serial:"WARRANTY-TEST");
+        var sale=await Sales(test.Context,soldOn).CheckoutAsync(cart,new CashPayment(1100,1100),Operator);
+        Assert.Equal(expiry,sale.Lines.Single().WarrantyUntil);Assert.Equal(expiry,(await ledger.SerialsAsync()).Single().Unit.WarrantyUntil);
+        product.SetWarrantyPolicy(1,null);await test.Context.SaveChangesAsync();
+        Assert.Equal(expiry,sale.Lines.Single().WarrantyUntil);Assert.Equal(expiry,(await ledger.SerialsAsync()).Single().Unit.WarrantyUntil);
+    }
+
     [Fact]
     public async Task ReceivedUnitsLinkToSupplierInvoiceAndOnlyTheChosenDeviceIsSold()
     {

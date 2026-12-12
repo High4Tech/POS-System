@@ -62,6 +62,15 @@ public sealed class Product
     public bool TrackExpiry { get; private set; }
     public bool TrackSerial { get; private set; }
     public int WarrantyMonths { get; private set; }
+    public int WarrantyDays { get; private set; }
+    public DateTime? WarrantyFixedUntil { get; private set; }
+    public bool HasWarranty=>WarrantyMonths>0||WarrantyDays>0||WarrantyFixedUntil is not null;
+    public void SetWarrantyPolicy(int days,DateTime? fixedUntil)
+    {
+        if(days is <0 or >3653 || days>0&&fixedUntil is not null || WarrantyMonths>0&&(days>0||fixedUntil is not null))throw new DomainException("Validation_Text");
+        WarrantyDays=days;WarrantyFixedUntil=fixedUntil?.Date;
+    }
+    public DateTime? WarrantyEndsOn(DateTime soldOn)=>WarrantyFixedUntil??(WarrantyDays>0?soldOn.Date.AddDays(WarrantyDays):WarrantyMonths>0?soldOn.Date.AddMonths(WarrantyMonths):null);
     public string Brand { get; private set; } = "";
     public string Model { get; private set; } = "";
     public string Sku { get; private set; } = "";
@@ -225,6 +234,13 @@ public sealed class Product
         StockRevision++;
     }
 
+    public InventoryBatch RecordOpeningBatch(string? lot,DateOnly expiry,decimal quantity,int? supplier,DateTime now,bool fromExistingStock=false,decimal? purchaseCost=null)
+    {
+        var generated=string.IsNullOrWhiteSpace(lot);
+        var batch=RecordBatch(generated?"OPEN-"+Guid.NewGuid().ToString("N")[..15]:lot!,expiry,quantity,supplier,now,fromExistingStock,purchaseCost);
+        if(generated)batch.MarkInternalReference();
+        return batch;
+    }
     public InventoryBatch RecordBatch(string lot, DateOnly expiry, decimal quantity, int? supplier, DateTime now, bool fromExistingStock = false,decimal? purchaseCost=null)
     {
         if(!StockTracked)throw new DomainException("Pharmacy_VerifyStockFirst");

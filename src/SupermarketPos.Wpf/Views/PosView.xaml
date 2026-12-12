@@ -182,7 +182,7 @@
 
             <ScrollViewer x:Name="RegisterScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" CanContentScroll="False">
             <Grid x:Name="RegisterWorkspace" Height="{Binding ViewportHeight,ElementName=RegisterScroll}" MinHeight="{DynamicResource RegisterWorkspaceMinimumHeight}" layout:PanelHeights.Key="register"><Grid.RowDefinitions><RowDefinition Height="58*" MinHeight="{DynamicResource RegisterCatalogMinimumHeight}" /><RowDefinition Height="12" /><RowDefinition Height="42*" MinHeight="{DynamicResource RegisterCartMinimumHeight}" /></Grid.RowDefinitions><GridSplitter Grid.Row="1" Style="{StaticResource HeightDivider}" />
-<Border Padding="0" BorderThickness="0" Style="{StaticResource Card}"><DockPanel>            <Border DockPanel.Dock="Top" Padding="0,0,0,6">
+<Border Padding="0" BorderThickness="0" Style="{StaticResource Card}"><DockPanel>            <Border DockPanel.Dock="Top" Padding="12,12,12,6">
               <DockPanel>
             <WrapPanel DockPanel.Dock="Right" Margin="0,0,0,10"><ComboBox ItemsSource="{Binding CatalogKinds}" DisplayMemberPath="Name" SelectedValuePath="Code" SelectedValue="{Binding CatalogKind,Converter={StaticResource RetainSelection}}" MinWidth="120" Margin="0,0,6,0" Visibility="{Binding IsPharmacy,Converter={StaticResource InverseBoolToVis}}" /><ComboBox ItemsSource="{Binding RegisterSorts}" DisplayMemberPath="Name" SelectedValuePath="Code" SelectedValue="{Binding RegisterSort,Converter={StaticResource RetainSelection}}" MinWidth="120" Margin="0,0,6,0" />
                 <Button Content="{loc:T Pos_Cards}" FontSize="{DynamicResource RegisterTileTextSize}" ContentTemplate="{StaticResource ButtonCaption}" Command="{Binding ShowCardsCommand}" Margin="0,0,6,0"><Button.Style><Style TargetType="Button" BasedOn="{StaticResource GhostButton}"><Style.Triggers><MultiDataTrigger><MultiDataTrigger.Conditions><Condition Binding="{Binding RegisterList}" Value="False" /><Condition Binding="{Binding IsEnabled,RelativeSource={RelativeSource Self}}" Value="True" /></MultiDataTrigger.Conditions><Setter Property="Background" Value="{StaticResource AccentBrush}" /><Setter Property="Foreground" Value="White" /></MultiDataTrigger></Style.Triggers></Style></Button.Style></Button>
@@ -201,14 +201,14 @@
                         <Button Content="‹" ContentTemplate="{StaticResource ButtonCaption}" FontFamily="Segoe UI" Command="{Binding PreviousProductsCommand}" FontSize="{DynamicResource RegisterTileTextSize}" Padding="8,3" Style="{StaticResource GhostButton}" AutomationProperties.Name="{loc:T Common_Back}" />
                         <TextBlock Text="{Binding ProductPageText}" FontFamily="Segoe UI" FontSize="{DynamicResource RegisterTileTextSize}" FlowDirection="LeftToRight" VerticalAlignment="Center" Margin="12,0" />
                         <Button Content="›" ContentTemplate="{StaticResource ButtonCaption}" FontFamily="Segoe UI" Command="{Binding NextProductsCommand}" FontSize="{DynamicResource RegisterTileTextSize}" Padding="8,3" Style="{StaticResource GhostButton}" AutomationProperties.Name="{loc:T Common_Next}" />
-                    </WrapPanel><ScrollViewer x:Name="ProductResults" Tag="{DynamicResource ProductCardWidth}" VerticalScrollBarVisibility="Auto">
+                    </WrapPanel><ScrollViewer Padding="12" x:Name="ProductResults" Tag="{DynamicResource ProductCardWidth}" VerticalScrollBarVisibility="Auto">
                         <ItemsControl ItemsSource="{Binding CardTiles}">
                             <ItemsControl.ItemsPanel>
                                 <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
                             </ItemsControl.ItemsPanel>
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
-                                    <Border Margin="0,0,12,12" Padding="10,10,10,12" CornerRadius="2"><Border.Style><Style TargetType="Border" BasedOn="{StaticResource ProductCard}">
+                                    <Border MouseLeftButtonUp="ProductCardClick" Margin="0,0,12,12" Padding="10,10,10,12" CornerRadius="2"><Border.Style><Style TargetType="Border" BasedOn="{StaticResource ProductCard}">
 <Style.Triggers><DataTrigger Binding="{Binding SearchSelected}" Value="True"><Setter Property="Background" Value="#FFE0EBFF" /><Setter Property="BorderBrush" Value="{StaticResource AccentBrush}" /></DataTrigger></Style.Triggers>
 </Style></Border.Style>
                                         <Border.Width>
@@ -265,9 +265,9 @@
 
 </Grid></DockPanel></Border>
                 <!-- cart -->
-                <Border Grid.Row="2" Style="{StaticResource Card}" Padding="6">
+                <Border x:Name="CartContainer" Grid.Row="2" Style="{StaticResource Card}" BorderThickness="0" Padding="0">
                     <DockPanel>
-                        <WrapPanel DockPanel.Dock="Top" Margin="6,4,6,6">
+                        <WrapPanel DockPanel.Dock="Top" Margin="12,10,12,10">
                             <TextBlock Text="{loc:T Pos_Cart}" Style="{StaticResource FormLabel}" VerticalAlignment="Center" Margin="0,0,8,0" /><Button Content="{Binding CartCustomerCaption}" Command="{Binding SelectCustomerCommand}" Style="{StaticResource GhostButton}" Margin="6,0" ToolTip="{loc:T Customer_SelectExisting}" />
                         </WrapPanel>
                         <Grid Background="White" ClipToBounds="True">

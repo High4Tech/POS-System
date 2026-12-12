@@ -459,6 +459,9 @@ namespace SupermarketPos.Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .HasColumnType("TEXT");
 
+                    b.Property<bool>("IsInternalReference")
+                        .HasColumnType("INTEGER");
+
                     b.Property<decimal>("LegacyQuantity")
                         .HasColumnType("TEXT")
                         .HasColumnName("Quantity");
@@ -811,6 +814,12 @@ namespace SupermarketPos.Infrastructure.Persistence.Migrations
                         .HasDefaultValue(1);
 
                     b.Property<decimal>("VatRate")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("WarrantyDays")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime?>("WarrantyFixedUntil")
                         .HasColumnType("TEXT");
 
                     b.Property<int>("WarrantyMonths")

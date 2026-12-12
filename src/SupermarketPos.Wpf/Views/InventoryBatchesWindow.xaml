@@ -19,7 +19,7 @@
         </StackPanel>
         <DataGrid x:Name="BatchesTable" SelectedValuePath="Batch.Id" layout:TableLayout.Key="inventory-batches" ItemsSource="{Binding Rows}" IsReadOnly="True">
             <DataGrid.Columns>
-                <DataGridTextColumn Header="{loc:T Batch_Lot}" Binding="{Binding Batch.Lot}" Width="1.3*" ElementStyle="{StaticResource TableValue}" />
+                <DataGridTextColumn Header="{loc:T Batch_Lot}" Binding="{Binding Reference}" Width="1.3*" ElementStyle="{StaticResource TableValue}" />
                 <DataGridTextColumn Header="{loc:T Batch_Expiry}" Binding="{Binding Batch.ExpiryDate, StringFormat={}{0:yyyy-MM-dd}}" Width="*" />
                 <DataGridTextColumn Header="{loc:T Pos_Qty}" Binding="{Binding Batch.Quantity, StringFormat={}{0:0.###}}" Width="0.6*" />
                 <DataGridTextColumn Header="{loc:T Products_Status}" Binding="{Binding Status}" Width="*" ElementStyle="{StaticResource TableName}" />

@@ -8,9 +8,5 @@
         Background="{StaticResource BgBrush}"
         FlowDirection="{Binding FlowDirection, Source={x:Static loc:LocalizationManager.Instance}}"
         Language="{Binding Language, Source={x:Static loc:LocalizationManager.Instance}}">
-    <Viewbox Style="{StaticResource DialogFit}" Margin="18">
-        <Border Style="{StaticResource Card}" Width="{DynamicResource ProductDialogWidth}" Padding="24">
-            <views:ProductEditorView />
-        </Border>
-    </Viewbox>
+    <Border Style="{StaticResource Card}" Padding="0" Margin="18"><views:ProductEditorView/></Border>
 </Window>

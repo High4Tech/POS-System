@@ -22,6 +22,7 @@ public partial class InventoryBatchesWindow : Window
             Rows = batches.Select(batch => new
             {
                 Batch = batch,
+                Reference = batch.IsInternalReference?text["Batch_InternalReference"]+": "+batch.Lot:batch.Lot,
                 Status = text[batch.HoldReason.Length>0?"Pharmacy_BatchHeld":batch.Quantity == 0 ? "Batch_Depleted" : batch.ExpiryDate < today ? "Batch_ExpiredStatus" :
                     batch.ExpiryDate <= today.AddDays(30) ? "Batch_ExpiringSoon" : "Batch_Ready"]
             }).ToArray()
