@@ -8,7 +8,9 @@ Local implementation and tests do not imply production deployment. See [worklog]
 
 The user supplied the saved application AUD `4c1d7161714351ed55733b3c3db4a17ae781f95d1d9b37a9d2be2386027fee88`. Signed-out `/admin` and `/admin/data` now return HTTP 302 to `soft-salad-8709.cloudflareaccess.com`; the team's public RSA keys respond. Public activation paths are not Access-protected. These public identifiers are recorded in `wrangler.jsonc`.
 
-The exact saved email rule and a successful authorized login remain unverified. The current Worker still serves its previous default implementation. The existing OAuth Access listing returned HTTP 403 earlier and now returns success with **zero applications** in the expected account; this mismatch requires inspecting the saved application in the dashboard. A scoped dashboard tab reached the Cloudflare sign-in screen. Do not pass the deployment script's `AccessConfigurationVerified` flag until the actual application/policy is inspected. Never substitute a dummy AUD or enable development authentication on a public deployment.
+The user signed into the dashboard. Read-only inspection confirmed application `258f621a-6c99-46bc-a704-c510604a91af`, the matching AUD/destination, and its single Allow policy `1f1c75bd-009b-4156-8f13-118665f5d622`: exact Emails include `high4tech360@gmail.com`, 24-hour session, no bypass or public path overrides. The backend was then deployed to the existing Worker/D1 after encrypted backup and additive migrations; production health reports schema 2. Real administrator sign-in through the configured Cloudflare identity provider succeeded, and the server returned protected dashboard data with an authenticated audit entry.
+
+Eight public live checks passed: signed-out admin paths (including `/admin/data` and `/admin/app.js`) redirect to Access; case-varied `/ADMIN` is protected by Access too; alternate `/api/admin/data` is 404; public health is 200 and malformed activation/status payloads are 400 without Access redirects. Existing beta.17 remains unlocked; no final commercial installer was generated. Live customer/license issuance and valid production activation have **not** been tested: automatic approval review blocked creating persistent synthetic production records. Obtain explicit owner approval for a clearly labeled test customer/license before that acceptance step. Local Worker-to-.NET activation, offline import, transfers and security tests passed; they are not a substitute for claiming that missing live issuance test occurred.
 
 ## Finish Cloudflare Access first
 
@@ -30,7 +32,7 @@ Confirm the team domain in the dashboard, copy the application's **Application A
 
 In a signed-out browser, both `/admin` and `/admin/data` must redirect to that team's Access login. Sign in as the allowed administrator and verify access. An unauthorized email must be denied. `/v1/health` and `/v1/activate` must remain outside Access. Missing JWTs are also rejected by the Worker itself, including on preview/alternate hosts. `preview_urls` is disabled. Do not expose a second admin route outside `/admin`.
 
-Existing Wrangler OAuth can manage Workers/D1, but its Access listing has not exposed this application (see current readiness). A dashboard sign-in is needed to inspect it; do not request broader tokens as a workaround unless the owner separately approves that need.
+Existing Wrangler OAuth can manage Workers/D1, but its legacy Access listing has not exposed this application (see current readiness). The authenticated dashboard's current **Access controls → Applications** view supplied the verified application and policy. Do not request broader tokens as a workaround unless the owner separately approves that need.
 
 ## Local checks
 

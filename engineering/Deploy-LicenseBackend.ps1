@@ -57,7 +57,7 @@ try{
  $privateBytes=[Security.Cryptography.ProtectedData]::Unprotect([IO.File]::ReadAllBytes($record.ProtectedKey),$null,[Security.Cryptography.DataProtectionScope]::CurrentUser)
  try{
   $bundle=Get-Content -LiteralPath (Join-Path $repo 'src/SupermarketPos.Wpf/Assets/publisher-license-keys.json') -Raw
-  if([Text.Encoding]::UTF8.GetByteCount($bundle)>5000){throw 'Public key history exceeds the Worker binding limit. Follow the rotation guide before deployment.'}
+  if([Text.Encoding]::UTF8.GetByteCount($bundle) -gt 5000){throw 'Public key history exceeds the Worker binding limit. Follow the rotation guide before deployment.'}
   $secrets=@{SIGNING_PRIVATE_KEY=[Text.Encoding]::UTF8.GetString($privateBytes);SIGNING_PUBLIC_KEY=$record.PublicKey;SIGNING_KEY_ID=$record.KeyId;VERIFICATION_KEYS=$bundle} | ConvertTo-Json -Compress
   [void](WranglerPrivate @('secret','bulk') $secrets)
  }finally{[Security.Cryptography.CryptographicOperations]::ZeroMemory($privateBytes);$secrets=$null}
