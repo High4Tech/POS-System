@@ -6,7 +6,9 @@ This extends the existing publisher Worker. It does not host customer inventory 
 
 Local implementation and tests do not imply production deployment. See [worklog](../engineering/Licensing-Worklog-20261212.md) for current evidence and the separate [architecture audit](../docs/architecture/AUDIT-20261212.md).
 
-The Access application save, exact email policy and authentication method are not yet confirmed. The expected team is `soft-salad-8709.cloudflareaccess.com`; the public certificates endpoint responds, but the application AUD is unknown. The current Worker still serves its previous default response. Production configuration deliberately lacks Access variables and therefore cannot deploy through the guarded script. Never substitute a dummy AUD or enable development authentication on a public deployment.
+The user supplied the saved application AUD `4c1d7161714351ed55733b3c3db4a17ae781f95d1d9b37a9d2be2386027fee88`. Signed-out `/admin` and `/admin/data` now return HTTP 302 to `soft-salad-8709.cloudflareaccess.com`; the team's public RSA keys respond. Public activation paths are not Access-protected. These public identifiers are recorded in `wrangler.jsonc`.
+
+The exact saved email rule and a successful authorized login remain unverified. The current Worker still serves its previous default implementation. The existing OAuth Access listing returned HTTP 403 earlier and now returns success with **zero applications** in the expected account; this mismatch requires inspecting the saved application in the dashboard. A scoped dashboard tab reached the Cloudflare sign-in screen. Do not pass the deployment script's `AccessConfigurationVerified` flag until the actual application/policy is inspected. Never substitute a dummy AUD or enable development authentication on a public deployment.
 
 ## Finish Cloudflare Access first
 
@@ -28,7 +30,7 @@ Confirm the team domain in the dashboard, copy the application's **Application A
 
 In a signed-out browser, both `/admin` and `/admin/data` must redirect to that team's Access login. Sign in as the allowed administrator and verify access. An unauthorized email must be denied. `/v1/health` and `/v1/activate` must remain outside Access. Missing JWTs are also rejected by the Worker itself, including on preview/alternate hosts. `preview_urls` is disabled. Do not expose a second admin route outside `/admin`.
 
-Existing Wrangler OAuth can manage Workers/D1 but Access control-plane reads returned 403. A dashboard action is required; do not request broader tokens as a workaround unless the owner separately approves that need.
+Existing Wrangler OAuth can manage Workers/D1, but its Access listing has not exposed this application (see current readiness). A dashboard sign-in is needed to inspect it; do not request broader tokens as a workaround unless the owner separately approves that need.
 
 ## Local checks
 

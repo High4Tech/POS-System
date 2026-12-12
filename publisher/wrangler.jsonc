@@ -6,7 +6,12 @@
   "compatibility_date": "2026-12-12",
   "workers_dev": true,
   "preview_urls": false,
-  "vars": {"ENVIRONMENT":"production"},
+  "vars": {
+    "ENVIRONMENT":"production",
+    "ACCESS_ISSUER":"https://soft-salad-8709.cloudflareaccess.com",
+    "ACCESS_AUDIENCE":"4c1d7161714351ed55733b3c3db4a17ae781f95d1d9b37a9d2be2386027fee88",
+    "ADMIN_EMAILS":"high4tech360@gmail.com"
+  },
   "d1_databases": [{"binding":"DB","database_name":"high4tech-pos-licensing","database_id":"d2e3eb4e-73c9-4bfc-b946-980b1b44b336","migrations_dir":"migrations"}],
   "observability": {"enabled": false}
 }
