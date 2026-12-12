@@ -29,6 +29,7 @@ internal static partial class Program
         var model=sp.GetRequiredService<ProductsViewModel>();await model.RefreshAsync();
         var content=Descendants(window).OfType<ContentControl>().Single(c=>c.GetBindingExpression(ContentControl.ContentProperty)?.ParentBinding.Path.Path==nameof(MainViewModel.CurrentViewModel));
         var view=new ProductsView{DataContext=model};content.Content=view;Pump();model.SetInventoryActive(true);
+        InventoryFilterLayoutChecks(view,model,window,screens);
         model.NewCommand.Execute(null);model.Editor.CategoryId=category.Id;model.Editor.Name="Continuous entry one";model.Editor.Price="150";model.Editor.Stock="2";model.Editor.Barcode="ENTRY-ONE";Pump();
         Assert(model.Editor.VatPercent=="5"&&model.Editor.MinimumStock=="2","Category defaults fill missing business values without catalog prices");
         ProductFormCorrectionChecks(sp,window,view,model,screens);

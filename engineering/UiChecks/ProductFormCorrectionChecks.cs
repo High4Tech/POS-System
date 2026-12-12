@@ -11,6 +11,18 @@ using SupermarketPos.Wpf.Views;
 
 internal static partial class Program
 {
+    private static void InventoryFilterLayoutChecks(ProductsView view,ProductsViewModel model,Window window,string screens)
+    {
+        Assert(!Descendants(view).OfType<CheckBox>().Any(c=>c.GetBindingExpression(System.Windows.Controls.Primitives.ToggleButton.IsCheckedProperty)?.ParentBinding.Path.Path=="LowStockOnly"),"Inventory has no duplicate low-stock checkbox");
+        var summary=(TextBlock)view.FindName("InventorySummary");var filters=(ScrollViewer)view.FindName("InventoryFilters");
+        Assert(summary.Parent==filters.Parent&&summary.TransformToAncestor(view).Transform(new Point()).X>=filters.TransformToAncestor(view).Transform(new Point(filters.ActualWidth,0)).X,"Inventory count and quantity sit to the right of the filter row");
+        model.StockState="low";Pump();var rows=model.VisibleProducts.Cast<ProductRowViewModel>().ToArray();
+        Assert(rows.Length>0&&rows.All(r=>r.IsLowStock),"Stock dropdown retains the low-stock filter");
+        model.StockState="all";Pump();Assert(model.VisibleProducts.Cast<ProductRowViewModel>().Count()>rows.Length,"All stock restores products after the low-stock filter");
+        var table=(DataGrid)view.FindName("InventoryTable");var bar=(DockPanel)view.FindName("InventoryFilterBar");
+        Assert(table.TransformToAncestor(view).Transform(new Point()).Y-bar.TransformToAncestor(view).Transform(new Point(0,bar.ActualHeight)).Y<12,"Empty selection and message areas leave no gap above the inventory table");
+        Capture(window,System.IO.Path.Combine(screens,"inventory-filter-summary.png"));
+    }
     private static void ProductFormCorrectionChecks(IServiceProvider sp,MainWindow window,ProductsView view,ProductsViewModel model,string screens)
     {
         var login=new LoginView{DataContext=sp.GetRequiredService<MainViewModel>().Login};

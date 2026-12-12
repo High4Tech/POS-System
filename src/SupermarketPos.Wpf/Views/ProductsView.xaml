@@ -24,7 +24,9 @@
                 <TextBox Text="{Binding Filter,UpdateSourceTrigger=PropertyChanged,Delay=120}" ToolTip="{loc:T Bulk_Search}" AutomationProperties.Name="{loc:T Bulk_Search}" Visibility="{Binding IsPharmacy,Converter={StaticResource InverseBoolToVis}}" />
               </Grid>
             </DockPanel>
-            <ScrollViewer x:Name="InventoryFilters" DockPanel.Dock="Top" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" Margin="0,0,0,8">
+            <DockPanel x:Name="InventoryFilterBar" DockPanel.Dock="Top" Margin="0,0,0,8">
+            <TextBlock x:Name="InventorySummary" DockPanel.Dock="Right" Text="{Binding FilterSummary}" TextWrapping="Wrap" MaxWidth="320" VerticalAlignment="Bottom" Margin="16,0,0,3" />
+            <ScrollViewer x:Name="InventoryFilters" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
               <StackPanel Orientation="Horizontal">
                 <StackPanel Width="180" Margin="0,0,8,3"><TextBlock Text="{loc:T Products_Category}" Style="{StaticResource FormLabel}" FontSize="{DynamicResource TextSize13}" /><ComboBox ItemsSource="{Binding FilterCategories}" DisplayMemberPath="Name" SelectedValuePath="Id" SelectedValue="{Binding FilterCategoryId,Converter={StaticResource RetainSelection}}" ToolTip="{Binding SelectedItem.Name,RelativeSource={RelativeSource Self}}" /></StackPanel>
                 <StackPanel Width="180" Margin="0,0,8,3"><TextBlock Text="{loc:T Products_Stock}" Style="{StaticResource FormLabel}" FontSize="{DynamicResource TextSize13}" /><ComboBox ItemsSource="{Binding StockStates}" DisplayMemberPath="Name" SelectedValuePath="Code" SelectedValue="{Binding StockState,Converter={StaticResource RetainSelection}}" ToolTip="{Binding SelectedItem.Name,RelativeSource={RelativeSource Self}}" /></StackPanel>
@@ -38,18 +40,17 @@
                 <Button Content="{loc:T Pharmacy_ClearFilters}" Command="{Binding ClearPharmacyFiltersCommand}" Style="{StaticResource GhostButton}" VerticalAlignment="Bottom" Margin="0,0,0,3" />
               </StackPanel>
             </ScrollViewer>
-            <CheckBox DockPanel.Dock="Top" Content="{loc:T Products_LowStockOnly}" IsChecked="{Binding LowStockOnly}" Margin="0,0,0,8" />
-            <TextBlock DockPanel.Dock="Top" Text="{Binding FilterSummary}" TextWrapping="Wrap" Margin="0,0,0,10" />
-            <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,12">
+            </DockPanel>
+            <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,12" Visibility="{Binding HasSelection, Converter={StaticResource BoolToVis}}">
                 <Button Content="{loc:T Bulk_Clear}" Command="{Binding ClearSelectionCommand}" Style="{StaticResource GhostButton}" Margin="0,0,8,5" Visibility="{Binding HasSelection, Converter={StaticResource BoolToVis}}" />
                 <TextBlock Text="{Binding SelectionText}" VerticalAlignment="Center" Style="{StaticResource Muted}" Margin="0,0,12,5" Visibility="{Binding HasSelection, Converter={StaticResource BoolToVis}}" />
                 <Button Content="{loc:T Bulk_Edit}" Command="{Binding OpenBulkEditCommand}" Style="{StaticResource PrimaryButton}" Padding="14,10" Margin="0,0,6,5" Visibility="{Binding HasBulkSelection, Converter={StaticResource BoolToVis}}" />
                 <Button Content="{loc:T Bulk_Delete}" Command="{Binding DeleteSelectedCommand}" Style="{StaticResource DangerButton}" Margin="0,0,0,5" Visibility="{Binding HasBulkSelection, Converter={StaticResource BoolToVis}}" />
             </WrapPanel>
 
-            <StackPanel DockPanel.Dock="Top" Margin="0,0,0,12">
-                <TextBlock Text="{Binding ImportMessage}" Foreground="{StaticResource SuccessBrush}" TextWrapping="Wrap" Visibility="{Binding ImportMessage, Converter={StaticResource StrToVis}}" />
-                <TextBlock Text="{Binding ImportError}" Foreground="{StaticResource DangerBrush}" TextWrapping="Wrap" Visibility="{Binding ImportError, Converter={StaticResource StrToVis}}" />
+            <StackPanel DockPanel.Dock="Top">
+                <TextBlock Text="{Binding ImportMessage}" Foreground="{StaticResource SuccessBrush}" TextWrapping="Wrap" Margin="0,0,0,12" Visibility="{Binding ImportMessage, Converter={StaticResource StrToVis}}" />
+                <TextBlock Text="{Binding ImportError}" Foreground="{StaticResource DangerBrush}" TextWrapping="Wrap" Margin="0,0,0,12" Visibility="{Binding ImportError, Converter={StaticResource StrToVis}}" />
             </StackPanel>
             <StackPanel DockPanel.Dock="Top" Margin="0,0,0,10" Visibility="{Binding ProductError, Converter={StaticResource StrToVis}}">
                 <TextBlock Text="{Binding ProductError}" Foreground="{StaticResource DangerBrush}" TextWrapping="Wrap" />
