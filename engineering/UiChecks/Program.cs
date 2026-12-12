@@ -58,11 +58,12 @@ internal static partial class Program
             // Check actual WPF two-way bindings, including init-only profile properties.
             var profile=new SupermarketPos.Domain.Business.BusinessProfile();var form=new BusinessForm();var input=form.Text("Settings_StoreName",profile,nameof(profile.StoreName));input.Text="Bound shop";input.GetBindingExpression(TextBox.TextProperty)!.UpdateSource();Assert(profile.StoreName=="Bound shop","Business fields bind to the saved profile");
             var screenshots=Directory.CreateDirectory(Path.Combine(root,"screens")).FullName;
-            if(args.Contains("--product-onboarding"))
+            if(args.Contains("--product-onboarding")||args.Contains("--inventory-filters"))
             {
-                Wait(ProductOnboardingChecks(sp,root,screenshots),TimeSpan.FromMinutes(6));
+                var inventoryFiltersOnly=args.Contains("--inventory-filters");
+                Wait(ProductOnboardingChecks(sp,root,screenshots,inventoryFiltersOnly),TimeSpan.FromMinutes(6));
                 Wait(scope.DisposeAsync().AsTask());Wait(provider.DisposeAsync().AsTask());
-                Console.WriteLine($"PASS: {_checks} product onboarding/layout assertions.");app.Shutdown();return 0;
+                Console.WriteLine($"PASS: {_checks} {(inventoryFiltersOnly?"inventory filter/layout":"product onboarding/layout")} assertions.");app.Shutdown();return 0;
             }
             if(args.Contains("--main-usability"))
             {

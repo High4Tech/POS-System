@@ -17,19 +17,23 @@ using SupermarketPos.Wpf.Views;
 
 internal static partial class Program
 {
-    private static async Task ProductOnboardingChecks(IServiceProvider sp,string root,string screens)
+    private static async Task ProductOnboardingChecks(IServiceProvider sp,string root,string screens,bool inventoryFiltersOnly=false)
     {
         var setup=sp.GetRequiredService<IBusinessSetup>();var profile=new BusinessProfile{StoreName="Product onboarding QA",BusinessType="electronics",RetailTemplate="pakistan-tech",EnableWarehousing=false};profile.ApplyBusinessDefaults();
         await setup.CompleteAsync(profile,"entry-owner","EntryPassword123!");await sp.GetRequiredService<IAuthService>().LoginAsync("entry-owner","EntryPassword123!");
         var db=sp.GetRequiredService<PosDbContext>();var category=new Category("Entry accessories");category.ConfigureDefaults(.05m,null,null,2);db.Categories.Add(category);await db.SaveChangesAsync();
-        var taxEditor=new ProductEditViewModel();taxEditor.LoadNew(category.Id,.20m);taxEditor.SetInheritedVat("5");Assert(taxEditor.VatPercent=="5","Category tax inherits independently of decimal formatting");taxEditor.VatPercent="7";taxEditor.SetInheritedVat("10");Assert(taxEditor.VatPercent=="7","Explicit product tax overrides a later category default");
+        if(!inventoryFiltersOnly)
+        {
+            var taxEditor=new ProductEditViewModel();taxEditor.LoadNew(category.Id,.20m);taxEditor.SetInheritedVat("5");Assert(taxEditor.VatPercent=="5","Category tax inherits independently of decimal formatting");taxEditor.VatPercent="7";taxEditor.SetInheritedVat("10");Assert(taxEditor.VatPercent=="7","Explicit product tax overrides a later category default");
+        }
         var shell=sp.GetRequiredService<MainViewModel>();shell.IsLoggedIn=true;await shell.ShowProductsCommand.ExecuteAsync(null);
         var window=new MainWindow(sp.GetRequiredService<PosStorage>()){DataContext=shell};System.Windows.Application.Current.MainWindow=window;window.Show();Pump();
-        Assert(window.WindowState==WindowState.Maximized,"Main ORMA opens maximized before any manual resize");
+        if(!inventoryFiltersOnly)Assert(window.WindowState==WindowState.Maximized,"Main ORMA opens maximized before any manual resize");
         var model=sp.GetRequiredService<ProductsViewModel>();await model.RefreshAsync();
         var content=Descendants(window).OfType<ContentControl>().Single(c=>c.GetBindingExpression(ContentControl.ContentProperty)?.ParentBinding.Path.Path==nameof(MainViewModel.CurrentViewModel));
         var view=new ProductsView{DataContext=model};content.Content=view;Pump();model.SetInventoryActive(true);
         InventoryFilterLayoutChecks(view,model,window,screens);
+        if(inventoryFiltersOnly){model.SetInventoryActive(false);window.Close();return;}
         model.NewCommand.Execute(null);model.Editor.CategoryId=category.Id;model.Editor.Name="Continuous entry one";model.Editor.Price="150";model.Editor.Stock="2";model.Editor.Barcode="ENTRY-ONE";Pump();
         Assert(model.Editor.VatPercent=="5"&&model.Editor.MinimumStock=="2","Category defaults fill missing business values without catalog prices");
         ProductFormCorrectionChecks(sp,window,view,model,screens);
