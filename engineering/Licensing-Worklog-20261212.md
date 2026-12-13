@@ -1,5 +1,7 @@
 # Licensing implementation worklog
 
+The subsequent [production acceptance report](Licensing-Production-Acceptance-20261212.md) records the two explicitly authorized customer records, real PC activation, QA transfer and revocation, and follow-up fixes. The remaining items below describe the initial rollout checkpoint.
+
 ## Scope and checkpoints
 
 Main ORMA only. Extend the existing publisher Worker, signed document verifier, Windows protected storage, business wizard/settings, module boundaries and updater entitlement checks. Existing beta installation remains non-commercial; no new installer or independent Retail build. The cross-platform audit is [read-only](../docs/architecture/AUDIT-20261212.md).

@@ -4,13 +4,15 @@ This extends the existing publisher Worker. It does not host customer inventory 
 
 ## Current readiness
 
+The owner subsequently authorized two production acceptance records. Online and offline activation, transfer, QA revocation, dashboard search and the real installed PC registration were verified. The internal perpetual license remains active. See the [production acceptance report](../engineering/Licensing-Production-Acceptance-20261212.md) for evidence and remaining limits. The notes below describe the initial rollout.
+
 Local implementation and tests do not imply production deployment. See [worklog](../engineering/Licensing-Worklog-20261212.md) for current evidence and the separate [architecture audit](../docs/architecture/AUDIT-20261212.md).
 
 The user supplied the saved application AUD `4c1d7161714351ed55733b3c3db4a17ae781f95d1d9b37a9d2be2386027fee88`. Signed-out `/admin` and `/admin/data` now return HTTP 302 to `soft-salad-8709.cloudflareaccess.com`; the team's public RSA keys respond. Public activation paths are not Access-protected. These public identifiers are recorded in `wrangler.jsonc`.
 
 The user signed into the dashboard. Read-only inspection confirmed application `258f621a-6c99-46bc-a704-c510604a91af`, the matching AUD/destination, and its single Allow policy `1f1c75bd-009b-4156-8f13-118665f5d622`: exact Emails include `high4tech360@gmail.com`, 24-hour session, no bypass or public path overrides. The backend was then deployed to the existing Worker/D1 after encrypted backup and additive migrations; production health reports schema 2. Real administrator sign-in through the configured Cloudflare identity provider succeeded, and the server returned protected dashboard data with an authenticated audit entry.
 
-Eight public live checks passed: signed-out admin paths (including `/admin/data` and `/admin/app.js`) redirect to Access; case-varied `/ADMIN` is protected by Access too; alternate `/api/admin/data` is 404; public health is 200 and malformed activation/status payloads are 400 without Access redirects. Existing beta.17 remains unlocked; no final commercial installer was generated. Live customer/license issuance and valid production activation have **not** been tested: automatic approval review blocked creating persistent synthetic production records. Obtain explicit owner approval for a clearly labeled test customer/license before that acceptance step. Local Worker-to-.NET activation, offline import, transfers and security tests passed; they are not a substitute for claiming that missing live issuance test occurred.
+At initial rollout, signed-out admin paths (including `/admin/data` and `/admin/app.js`) redirected to Access, case-varied `/ADMIN` was protected too, and alternate `/api/admin/data` returned 404. Public health returned 200 and malformed activation/status payloads returned 400 without Access redirects. That rollout stopped before issuing production test licenses. The owner later authorized the acceptance records documented above. Any additional persistent production test data requires specific owner approval.
 
 ## Finish Cloudflare Access first
 
